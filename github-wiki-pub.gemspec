@@ -48,7 +48,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "zeitwerk", "~> 2.8"
 
   spec.post_install_message = <<~MESSAGE
-    Thanks for installing github-wiki-pub! 
+    Thanks for installing github-wiki-pub!
 
     The executable is 'gwp' so start with: gwp --help
   MESSAGE
