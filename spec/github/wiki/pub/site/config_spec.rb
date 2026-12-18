@@ -114,6 +114,11 @@ RSpec.describe Github::Wiki::Pub::Site::Config do
     expect { load("#{minimal}when: 2026-01-02\n") }.to raise_error(%r{docs/wiki.yml is not valid YAML: Tried to load unspecified class: Date})
   end
 
+  it "allows commands only for allow_commands: true itself, whatever reaches it", :aggregate_failures do
+    allows = ->(value) { described_class.new({ "project" => { "allow_commands" => value } }, "x.yml").allow_commands? }
+    expect([true, "true", "yes", 1].map(&allows)).to eq([true, false, false, false])
+  end
+
   it "rejects the repo placeholder init writes when it finds no URL" do
     expect { load("project: { name: a, repo: 'https://github.com/OWNER/a' }\npages: [{ title: A }]\n") }
       .to raise_error(/project.repo is still init's placeholder/)

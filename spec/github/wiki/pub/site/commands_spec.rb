@@ -32,6 +32,39 @@ RSpec.describe Github::Wiki::Pub::Site::Commands do
       YAML
     end
 
+    describe "the allow_commands gate, where the build wires it" do
+      let(:sentinel) { File.join(root, "ran") }
+
+      def config(allow)
+        <<~YAML
+          project: { name: w, repo: "https://github.com/a/w"#{", allow_commands: #{allow}" if allow} }
+          pages:
+            - title: Generated
+              from: [{ command: "touch ran", whole: true }]
+        YAML
+      end
+
+      def generate(allow)
+        File.write(File.join(root, "docs/wiki.yml"), config(allow))
+        Github::Wiki::Pub::Site.generate(root:, format: false)
+      end
+
+      it "runs nothing when the config does not allow it", :aggregate_failures do
+        expect { generate(nil) }.to raise_error(Github::Wiki::Pub::Error, /`touch ran` would run, but project.allow_commands is not true/)
+        expect(File).not_to exist(sentinel)
+      end
+
+      it "runs nothing for allow_commands: \"true\", a string", :aggregate_failures do
+        expect { generate('"true"') }.to raise_error(Github::Wiki::Pub::Error, /allow_commands must be true or false/)
+        expect(File).not_to exist(sentinel)
+      end
+
+      it "runs the command when it is allowed" do
+        generate("true")
+        expect(File).to exist(sentinel)
+      end
+    end
+
     it "lifts the section and names the command" do
       page = File.read(Github::Wiki::Pub::Site.generate(root:, format: false).files.find { |f| f.end_with?("Generated.md") })
       expect(page).to include("## Rules\n\nSee [it](https://github.com/a/w/blob/main/README.md).", "Lifted verbatim from the output of `ruby -e")
