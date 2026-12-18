@@ -109,6 +109,8 @@ The config is checked before any page is built, and every mistake is listed at o
 
 A page may combine several of `from`, `collection`, `frontmatter_table`, `diagrams`, `justfile`, `ci` and `renderer`; they render in that order. Links in lifted markdown resolve against the source file's own directory: a link to a file that is a whole page becomes a wiki link, an image becomes a raw URL, anything else a blob URL at `ref`. A missing section, file or link target, a glob that matches no file, and frontmatter that does not parse are printed after the build and listed on the drift page. The output directory (`out`, or `--out`) is never read as a source: no glob lists its files, so a wiki generated under `docs/` neither reports itself as uncovered nor changes on a second `generate`.
 
+A `command:` entry is split into words the way a shell would, then run without a shell: `|`, `&&` and `>` reach the command as plain arguments.
+
 A renderers file is ordinary Ruby that the build loads, as trusted as a Rakefile:
 
 ```ruby

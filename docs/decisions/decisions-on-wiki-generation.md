@@ -1,7 +1,5 @@
 # Decisions on wiki generation
 
-Settled 2026-11-07, in a conversation that began by rewriting OpenLanes' `bin/wiki-gen` and ended by moving it here.
-
 ## What we are building
 
 `gwp wiki` grows four commands next to `to-html`:
@@ -28,5 +26,4 @@ Settled 2026-11-07, in a conversation that began by rewriting OpenLanes' `bin/wi
 
 ## Not in scope
 
-- Semantic grouping. The machine finds what exists; a person decides what it means (the five architecture areas of OpenLanes cannot be guessed from paths).
-- Moving OpenLanes onto the gem. That follows in OpenLanes, in a worktree, once this ships.
+- Semantic grouping. The machine finds what exists; a person decides what it means (architecture areas cannot be guessed from paths).
