@@ -17,6 +17,18 @@ module Github
 
             # @return [String] markdown for the page body
             def call(_cfg) = raise NotImplementedError
+
+            private
+
+            # A glob that matches nothing is almost always a typo in a path;
+            # it would otherwise leave the page silently empty.
+            #
+            # @return [Array<String>] the glob's matches
+            def glob(pattern, cfg, kind)
+              found = @site.repo.glob(pattern)
+              @site.problem("page #{cfg['title'].inspect}: #{kind} `#{pattern}` matches no file") if found.empty?
+              found
+            end
           end
 
           # @param cfg [Hash] one page from the config

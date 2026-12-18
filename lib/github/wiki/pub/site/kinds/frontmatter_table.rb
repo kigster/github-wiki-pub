@@ -13,8 +13,10 @@ module Github
             def call(cfg)
               spec = cfg.fetch("frontmatter_table")
               columns = Array(spec.fetch("columns")).map { |c| c.is_a?(Hash) ? c : { "key" => c } }
-              rows = @site.repo.glob(spec.fetch("glob")).filter_map do |path|
-                data = @site.doc(path).frontmatter or next
+              rows = glob(spec.fetch("glob"), cfg, "frontmatter_table").filter_map do |path|
+                doc = @site.doc(path)
+                @site.problem("#{path} has invalid frontmatter: #{doc.frontmatter_error}") if doc.frontmatter_error
+                data = doc.frontmatter or next
                 @site.cite(path)
                 columns.map { |c| cell(data, c, path) }
               end

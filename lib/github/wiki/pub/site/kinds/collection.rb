@@ -16,7 +16,7 @@ module Github
             end
 
             def call(cfg)
-              list = files(cfg)
+              list = files(cfg, report: true)
               list.each do |path|
                 @site.later do
                   @site.page(title(path), parent: cfg["title"], sources: [@site.cite(path)]) do
@@ -29,12 +29,13 @@ module Github
 
             private
 
-            def files(cfg)
+            def files(cfg, report: false)
               spec = cfg.fetch("collection")
               return Array(spec["files"]) if spec["files"]
 
               excluded = Array(spec["exclude"]).flat_map { |g| @site.repo.glob(g) } + claimed
-              @site.repo.glob(spec.fetch("glob")) - excluded
+              found = report ? glob(spec.fetch("glob"), cfg, "collection") : @site.repo.glob(spec.fetch("glob"))
+              found - excluded
             end
 
             def claimed = @site.config.pages.flat_map { |p| Array(p.dig("collection", "files")) }

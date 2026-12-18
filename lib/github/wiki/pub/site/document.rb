@@ -74,18 +74,32 @@ module Github
           # @return [String]
           def body = lines[after_title..].to_a.join.strip
 
-          # The YAML frontmatter, when the document opens with one.
+          # The YAML frontmatter, when the document opens with one that parses
+          # to a mapping.
           #
           # @return [Hash, nil]
-          def frontmatter
-            yaml = @text[/\A---\n(.*?)\n---\s*$/m, 1] or return nil
-            data = YAML.safe_load(yaml, permitted_classes: [Date, Time])
-            data.is_a?(Hash) ? data : nil
-          rescue Psych::Exception
-            nil
-          end
+          def frontmatter = parsed_frontmatter.first
+
+          # @return [String, nil] why the frontmatter the document opens with
+          #   could not be read; nil when it has none, or it reads
+          def frontmatter_error = parsed_frontmatter.last
 
           private
+
+          # @return [Array(Hash, nil), Array(nil, String), Array(nil, nil)]
+          def parsed_frontmatter
+            @parsed_frontmatter ||= begin
+              yaml = @text[/\A---\r?\n(.*?)\r?\n---\s*$/m, 1]
+              yaml ? parse_frontmatter(yaml) : [nil, nil]
+            end
+          end
+
+          def parse_frontmatter(yaml)
+            data = YAML.safe_load(yaml, permitted_classes: [Date, Time], aliases: true)
+            data.is_a?(Hash) ? [data, nil] : [nil, "it is not a mapping"]
+          rescue Psych::Exception => e
+            [nil, e.message]
+          end
 
           def lines = @lines ||= @text.lines
 

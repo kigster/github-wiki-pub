@@ -7,6 +7,8 @@ RSpec.describe Github::Wiki::Pub::Site::Document do
     expect(doc("# A\n").frontmatter).to be_nil
     expect(doc("---\n- a\n---\n").frontmatter).to be_nil
     expect(doc("---\na: [\n---\n").frontmatter).to be_nil
+    expect([doc("# A\n").frontmatter_error, doc("---\n- a\n---\n").frontmatter_error]).to eq([nil, "it is not a mapping"])
+    expect(doc("---\na: [\n---\n").frontmatter_error).to start_with("(<unknown>): did not find expected")
   end
 
   it "has an empty preamble and body without an H1", :aggregate_failures do

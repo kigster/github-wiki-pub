@@ -12,7 +12,7 @@ module Github
             Job = Data.define(:name, :needs, :steps)
 
             def call(cfg)
-              Array(cfg["ci"]).flat_map { |g| @site.repo.glob(g) }.uniq.map do |path|
+              Array(cfg["ci"]).flat_map { |g| glob(g, cfg, "ci") }.uniq.map do |path|
                 data = YAML.safe_load(@site.repo.read(path), aliases: true)
                 @site.cite(path)
                 jobs = data.is_a?(Hash) && data.key?("workflows") ? circleci(data) : actions(data)

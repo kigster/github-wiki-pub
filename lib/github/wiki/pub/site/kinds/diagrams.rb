@@ -43,6 +43,7 @@ module Github
 
             def call(cfg)
               spec = cfg.fetch("diagrams")
+              glob(spec.fetch("glob"), cfg, "diagrams")
               rows = selected(spec).map do |d|
                 @site.later { diagram_page(d, spec, parent: cfg["title"]) }
                 [@site.page_link(d.title, label: "`#{d.title}`"), Markdown.summary(doc_comment(d, spec)&.last.to_s)]
