@@ -139,7 +139,7 @@ module Github
           git!(clone, "add", "--all")
           return nil if git!(clone, "status", "--porcelain").strip.empty?
 
-          message = "Regenerate the #{cfg.title} wiki from #{cfg.ref}"
+          message = "Regenerate the #{cfg.title} wiki from #{@ref || cfg.ref}"
           git!(clone, "-c", "user.name=gwp", "-c", "user.email=gwp@users.noreply.github.com",
                "commit", "--quiet", "-m", message)
           git!(clone, "rev-parse", "--short", "HEAD").strip

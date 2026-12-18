@@ -129,6 +129,11 @@ RSpec.describe Github::Wiki::Pub::Publisher do
     end
   end
 
+  it "names the --ref it built from in the commit message" do
+    described_class.new(root:, remote: bare, ref: "v1.2").call
+    expect(SampleRepo.git(bare, "log", "-1", "--format=%s")).to eq("Regenerate the Widget Works wiki from v1.2\n")
+  end
+
   describe "#remotes" do
     let(:cfg) { Github::Wiki::Pub::Site::Config.load("docs/wiki.yml", Github::Wiki::Pub::Site::Repo.new(root)) }
 
