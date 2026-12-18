@@ -41,6 +41,11 @@ RSpec.describe Github::Wiki::Pub::Site::Config do
     }
   end
 
+  it "rejects the repo placeholder init writes when it finds no URL" do
+    expect { load("project: { name: a, repo: 'https://github.com/OWNER/a' }\npages: [{ title: A }]\n") }
+      .to raise_error(/project.repo is still init's placeholder/)
+  end
+
   it "rejects pages that are not a list" do
     expect { load("project: { name: a, repo: b }\npages: {}\n") }.to raise_error(/pages must be a list/)
   end

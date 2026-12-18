@@ -70,8 +70,13 @@ module Github
           private
 
           def project_problems
-            %w[name repo].filter_map { |key| "project.#{key} is required" if project[key].to_s.strip.empty? }
+            problems = %w[name repo].filter_map { |key| "project.#{key} is required" if project[key].to_s.strip.empty? }
+            problems << "project.repo is still init's placeholder: set it to the repository's URL" if placeholder?
+            problems
           end
+
+          # `gwp wiki init` writes github.com/OWNER/<name> when it finds no URL.
+          def placeholder? = project["repo"].to_s.match?(%r{github\.com/OWNER/}i)
 
           def page_problems
             return ["pages must be a list"] unless pages.is_a?(Array)
