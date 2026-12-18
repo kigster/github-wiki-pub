@@ -83,9 +83,23 @@ RSpec.describe Github::Wiki::Pub::Publisher do
     expect(SampleRepo.git(bare, "for-each-ref")).to be_empty
   end
 
-  it "explains how to create a wiki that does not exist" do
+  it "explains how to create a wiki that does not exist, and quotes git" do
     expect { described_class.new(root:, remote: File.join(@sample_dir, "absent.git")).call }
-      .to raise_error(Github::Wiki::Pub::Error, /does not exist yet.*Create the first page/m)
+      .to raise_error(Github::Wiki::Pub::Error, /does not exist yet.*Create the first page.*git said:\n  .*absent\.git: fatal: repository/m)
+  end
+
+  it "takes GitHub's 'Repository not found' for a missing wiki" do
+    shell = ->(argv, chdir:) { argv.include?("clone") ? ["ERROR: Repository not found.\nfatal: Could not read from remote repository.", false] : ["", true] }
+    expect { described_class.new(root:, shell:).call }.to raise_error(/does not exist yet/)
+  end
+
+  it "shows git's output, not the first-page advice, for any other clone failure", :aggregate_failures do
+    shell = ->(argv, chdir:) { argv.include?("clone") ? ["fatal: unable to access: Could not resolve host: github.com", false] : ["", true] }
+    expect { described_class.new(root:, shell:).call }.to raise_error(Github::Wiki::Pub::Error) { |e|
+      expect(e.message).to start_with("could not clone the wiki repository; git said:")
+      expect(e.message).to include("git@github.com:acme/widget.wiki.git: fatal: unable to access: Could not resolve host")
+      expect(e.message).not_to include("does not exist yet")
+    }
   end
 
   it "reports a push that fails" do

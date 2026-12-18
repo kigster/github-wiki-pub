@@ -23,6 +23,9 @@ module Github
             2. Save it with any content (it will be replaced).
             3. Run `gwp wiki publish` again.
         TEXT
+        # What git prints for a repository that is not there: GitHub over SSH
+        # and HTTPS, and a local path.
+        NOT_FOUND = /repository not found|repository '[^']*' (?:not found|does not exist)/i
 
         # @param root [String] the repository root
         # @param config [String]
@@ -65,14 +68,24 @@ module Github
 
         private
 
+        # Try each remote in turn. Only git's own "not found" earns the
+        # create-the-first-page advice; any other failure (no credentials,
+        # no network, a typo in --remote) is shown as git reported it.
         def clone!(cfg, dir)
-          remotes(cfg).each do |remote|
+          failures = remotes(cfg).map do |remote|
             FileUtils.rm_rf(dir)
-            _out, ok = git(Dir.tmpdir, *credential(remote), "clone", "--quiet", "--depth", "1", remote, dir)
+            out, ok = git(Dir.tmpdir, *credential(remote), "clone", "--quiet", "--depth", "1", remote, dir)
             return remote if ok
+
+            "#{remote}: #{out.strip}"
           end
-          raise Error, format(MISSING, remote: remotes(cfg).first, url: cfg.repo_url)
+          said = "git said:\n#{failures.map { |f| "  #{f.gsub("\n", "\n    ")}" }.join("\n")}"
+          raise Error, "#{format(MISSING, remote: remotes(cfg).first, url: cfg.repo_url)}\n#{said}" if missing?(failures)
+
+          raise Error, "could not clone the wiki repository; #{said}"
         end
+
+        def missing?(failures) = failures.any? { |f| f.match?(NOT_FOUND) }
 
         # Over HTTPS, borrow gh's login: the SSH key may not be loaded.
         def credential(remote)
