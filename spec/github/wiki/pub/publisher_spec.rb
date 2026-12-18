@@ -93,9 +93,11 @@ RSpec.describe Github::Wiki::Pub::Publisher do
     expect(SampleRepo.git(bare, "for-each-ref")).to be_empty
   end
 
-  it "explains how to create a wiki that does not exist, and quotes git" do
+  it "blames --remote, not the GitHub wiki, when an explicit remote is missing, and quotes git", :aggregate_failures do
     expect { described_class.new(root:, remote: File.join(@sample_dir, "absent.git")).call }
-      .to raise_error(Github::Wiki::Pub::Error, /does not exist yet.*Create the first page.*git said:\n  .*absent\.git: fatal: repository/m)
+      .to raise_error(Github::Wiki::Pub::Error, /no repository at .*absent\.git; check --remote.*git said:\n  .*absent\.git: fatal: repository/m) { |e|
+        expect(e.message).not_to include("Create the first page")
+      }
   end
 
   it "takes GitHub's 'Repository not found' for a missing wiki" do

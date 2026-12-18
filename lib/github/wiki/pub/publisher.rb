@@ -86,9 +86,17 @@ module Github
             "#{remote}: #{out.strip}"
           end
           said = "git said:\n#{failures.map { |f| "  #{f.gsub("\n", "\n    ")}" }.join("\n")}"
-          raise Error, "#{format(MISSING, remote: remotes(cfg).first, url: cfg.repo_url)}\n#{said}" if missing?(failures)
+          raise Error, "#{missing_message(cfg)}\n#{said}" if missing?(failures)
 
           raise Error, "could not clone the wiki repository; #{said}"
+        end
+
+        # The create-the-first-page steps are about project.repo's GitHub wiki,
+        # so an explicit --remote gets its own advice instead.
+        def missing_message(cfg)
+          return "There is no repository at #{@remote}; check --remote, or create it." if @remote
+
+          format(MISSING, remote: remotes(cfg).first, url: cfg.repo_url)
         end
 
         def missing?(failures) = failures.any? { |f| f.match?(NOT_FOUND) }
