@@ -94,12 +94,22 @@ module Github
 
           def resolve(target, dir, image:, from:)
             path, anchor = target.split("#", 2)
-            resolved = File.expand_path(path, "/#{dir}").delete_prefix("/")
+            resolved = File.expand_path(decode(path), "/#{dir}").delete_prefix("/")
             @report.call("linked path does not exist: #{resolved} (linked from #{from})") unless @repo.exist?(resolved)
             return "#{raw}/#{encode(resolved)}" if image
             return href(@file_pages[resolved], anchor:) if @file_pages[resolved]
 
             "#{blob}/#{encode(resolved)}#{"##{anchor}" if anchor}"
+          end
+
+          # A link target cannot hold a space, so a file name with one is
+          # written `My%20Guide.md`: it names `My Guide.md`, which #encode
+          # writes back once. A `+` stays a plus; a malformed escape is taken
+          # literally.
+          def decode(path)
+            URI.decode_uri_component(path)
+          rescue ArgumentError
+            path
           end
         end
       end
