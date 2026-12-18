@@ -206,6 +206,17 @@ RSpec.describe Github::Wiki::Pub::Site do
       expect(described_class.check(root:, format: false).stale).to eq(%w[Overview.md])
     end
 
+    it "masks only the footer's {date}, not a date written into the footer config", :aggregate_failures do
+      config = File.join(root, "docs/wiki.yml")
+      File.write(config, YAML.safe_load_file(config).merge("footer" => "Since 2020-01-01. Built at {date}.").to_yaml)
+      described_class.generate(root:, format: false)
+      footer = File.join(root, "wiki", "_Footer.md")
+      File.write(footer, File.read(footer).sub("Built at 2026-01-02", "Built at 1999-12-31"))
+      expect(described_class.check(root:, format: false).stale).to be_empty
+      File.write(footer, File.read(footer).sub("Since 2020-01-01", "Since 2021-01-01"))
+      expect(described_class.check(root:, format: false).stale).to eq(%w[_Footer.md])
+    end
+
     it "ignores pages it did not write" do
       File.write(File.join(root, "wiki", "Mine.md"), "# Mine\n")
       expect(described_class.check(root:, format: false).stale).to be_empty

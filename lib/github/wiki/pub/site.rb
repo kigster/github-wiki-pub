@@ -37,7 +37,8 @@ module Github
           cfg = Config.load(config, Repo.new(root))
           dir = File.expand_path(out || cfg.out, root)
           Dir.mktmpdir("gwp-check") do |tmp|
-            build(root, cfg, wiki: dir, into: tmp, link_style:, ref:, format:).with(stale: diff(tmp, dir))
+            build(root, cfg, wiki: dir, into: tmp, link_style:, ref:, format:)
+              .with(stale: diff(tmp, dir, footer: Chrome.footer_template(cfg)))
           end
         end
 
@@ -57,13 +58,14 @@ module Github
 
         # @return [Array<String>] page file names that differ between the
         #   two, the generation stamps aside (see Writer.comparable)
-        def diff(fresh, current)
+        def diff(fresh, current, footer:)
           ours = ->(d) { Dir.glob(File.join(d, "*.md")).select { |f| Writer.generated?(f) }.map { |f| File.basename(f) } }
           names = (ours.call(fresh) | ours.call(current)).sort
           names.reject do |name|
             a = File.join(fresh, name)
             b = File.join(current, name)
-            File.file?(a) && File.file?(b) && Writer.comparable(name, File.read(a)) == Writer.comparable(name, File.read(b))
+            File.file?(a) && File.file?(b) &&
+              Writer.comparable(name, File.read(a), footer:) == Writer.comparable(name, File.read(b), footer:)
           end
         end
       end

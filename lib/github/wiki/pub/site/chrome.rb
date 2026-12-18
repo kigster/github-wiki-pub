@@ -13,6 +13,15 @@ module Github
             @config = site.config
           end
 
+          # The footer as configured, with {title} and {repo} filled in and
+          # {date} left in place: what Writer.comparable masks in _Footer.md.
+          #
+          # @param config [Config]
+          # @return [String]
+          def self.footer_template(config)
+            config.footer.gsub("{title}", config.title).gsub("{repo}", config.repo_url)
+          end
+
           # @param pages [Array<Page>] appended to in place
           def add(pages)
             tops = pages.reject(&:parent)
@@ -52,7 +61,7 @@ module Github
 
           def footer
             date = @site.repo.last_commit_date(@site.used.to_a + [@config.path, @config.renderers].compact)
-            "#{@config.footer.gsub('{title}', @config.title).gsub('{repo}', @config.repo_url).gsub('{date}', date)}\n"
+            "#{self.class.footer_template(@config).gsub('{date}', date)}\n"
           end
 
           def descendants(pages, title)
