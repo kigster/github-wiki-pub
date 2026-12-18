@@ -39,11 +39,11 @@ There is no justfile. The coverage run rewrites `docs/badges/coverage_badge.svg`
 - `spec/support/wiki_html.rb` (`WikiHtml::DOCUMENT`) is a miniature export with one of everything the cleaner rewrites. Extend it when adding a cleaning step.
 - RSpec runs in random order with monkey patching disabled; `rspec-its` is available.
 
-## Legacy scripts at the repo root
+## Legacy scripts in `bin/`
 
-`wiki-gen`, `wiki_gen/pages.rb` and `wiki-publish` were copied from the `equilibris-atlas` repo, where they live as `bin/wiki-gen` and `bin/wiki-publish`. Their paths and `ROOT`/`REPO` constants still point there. The gem is meant to replace them gradually. Treat them as reference for future commands, not as part of the gem: they are not loaded, linted for the gem, or covered by specs.
+`bin/wiki-gen`, `bin/wiki_gen/pages.rb` and `bin/wiki-publish` were copied from the `equilibris-atlas` repo, where they live under the same names. Their paths and `ROOT`/`REPO` constants still point there. The gem is meant to replace them gradually. Treat them as reference for future commands, not as part of the gem: they are not loaded, linted for the gem, or covered by specs.
 
 ## Gotchas
 
-- The gemspec requires Ruby >= 4.0 (`.ruby-version` is 4.0.6), but CI (`.github/workflows/main.yml`) still pins Ruby 3.2.3, so CI cannot install the gem until that is bumped. CI triggers on pushes to `master`.
+- The gemspec requires Ruby >= 4.0 (`.ruby-version` is 4.0.6). CI runs on pushes to `main` and on pull requests: `Specs` (`.github/workflows/main.yml`, a Ruby matrix starting at 4.0) and `RuboCop` (`rubocop.yml`, on `.ruby-version`). Ruby versions below 4.0 cannot install the gem, so keep them out of the matrix.
 - `rake build` runs `permissions` first, which `chmod`s the whole tree world-readable except `.env*`.
