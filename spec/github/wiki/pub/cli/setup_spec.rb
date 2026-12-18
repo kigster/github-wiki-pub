@@ -16,7 +16,7 @@ RSpec.describe "gwp setup", type: :aruba do
 
   it "does nothing when gwtc is already on PATH", :aggregate_failures do
     fake("gwtc", "exit 0")
-    fake("npm", "touch npm.ran")
+    fake("npm", ": > npm.ran")
     run_command_and_stop("gwp setup")
     expect(last_command_started).to have_output(/already installed/)
     expect(exist?("npm.ran")).to be(false)
