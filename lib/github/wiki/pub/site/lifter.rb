@@ -49,7 +49,7 @@ module Github
           end
 
           def missing(label, entry)
-            what = entry["section"] || (entry["whole"] ? "a body after its H1" : "a preamble before its first H2")
+            what = entry["section"] || (entry["whole"] ? "text after its H1" : "text before its first H2")
             @site.problem("#{label} has no #{entry['section'] ? "section titled `#{what}`" : what}")
             "> [!WARNING]\n> Expected `#{what}` in #{label} and did not find it: the source has been " \
               "restructured. Fix the entry in `#{@site.config.path}`.\n"
