@@ -77,13 +77,7 @@ module Github
           end
         end
 
-        def path
-          return executable if executable.include?(File::SEPARATOR) && File.executable?(executable)
-
-          ENV.fetch("PATH", "").split(File::PATH_SEPARATOR)
-             .map { |dir| File.join(dir, executable) }
-             .find { |candidate| File.file?(candidate) && File.executable?(candidate) }
-        end
+        def path = Executable.find(executable)
 
         # gwtc prints deprecation noise on stderr, so it is shown only with --verbose.
         def runner(verbose)
