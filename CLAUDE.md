@@ -14,7 +14,7 @@ bundle install
 bundle exec rake                                # full spec suite; fails under 95% line coverage
 bundle exec rspec spec/github/wiki/pub/html_cleaner_spec.rb      # one file
 bundle exec rspec spec/github/wiki/pub/html_cleaner_spec.rb:42   # one example
-bundle exec rubocop                             # lint (relaxed.ruby.style + rubocop-rspec/rake)
+bundle exec rubocop                             # lint (Relaxed.Ruby.Style via the relaxed-rubocop gem)
 bundle exec rake doc                            # YARD docs
 bundle exec rake gem                            # build and install locally
 ```
@@ -41,9 +41,9 @@ There is no justfile. The coverage run rewrites `docs/badges/coverage_badge.svg`
 
 ## Legacy scripts in `bin/`
 
-`bin/wiki-gen`, `bin/wiki_gen/pages.rb` and `bin/wiki-publish` were copied from the `equilibris-atlas` repo, where they live under the same names. Their paths and `ROOT`/`REPO` constants still point there. The gem is meant to replace them gradually. Treat them as reference for future commands, not as part of the gem: they are not loaded, linted for the gem, or covered by specs.
+`bin/wiki-gen`, `bin/wiki_gen/pages.rb` and `bin/wiki-publish` were copied from the `equilibris-atlas` repo, where they live under the same names. Their `ROOT`/`REPO` constants are computed from the checkout they run in. The gem is meant to replace them gradually. Treat them as reference for future commands, not as part of the gem: they are not loaded, linted for the gem, or covered by specs.
 
 ## Gotchas
 
-- The gemspec requires Ruby >= 4.0 (`.ruby-version` is 4.0.6). CI runs on pushes to `main` and on pull requests: `Specs` (`.github/workflows/main.yml`, a Ruby matrix starting at 4.0) and `RuboCop` (`rubocop.yml`, on `.ruby-version`). Ruby versions below 4.0 cannot install the gem, so keep them out of the matrix.
+- The gemspec requires Ruby >= 4.0 (`.ruby-version` is 4.0.6). CI runs on pushes to `main` and on pull requests: `Specs` (`.github/workflows/main.yml`, a Ruby matrix that holds only 4.0) and `RuboCop` (`.github/workflows/rubocop.yml`, on the Ruby in `.ruby-version`). Ruby versions below 4.0 cannot install the gem, so keep them out of the matrix.
 - `rake build` runs `permissions` first, which `chmod`s the whole tree world-readable except `.env*`.
