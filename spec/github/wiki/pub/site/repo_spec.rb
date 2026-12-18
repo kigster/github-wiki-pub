@@ -7,6 +7,23 @@ RSpec.describe Github::Wiki::Pub::Site::Repo do
 
   let(:ignoring) { described_class.new(root, ignore: ["wiki", "/elsewhere"]) }
 
+  describe "#abs" do
+    it "refuses a path or glob that leads outside the repository", :aggregate_failures do
+      expect(repo.abs("docs/guide.md")).to eq(File.join(root, "docs/guide.md"))
+      %w[../x.md /etc/hosts docs/../../x.md ../*.md].each do |path|
+        expect { repo.abs(path) }.to raise_error(Github::Wiki::Pub::Error, /#{Regexp.escape(path)} is outside the repository/)
+      end
+    end
+
+    it "keeps a page from lifting a file outside the repository" do
+      File.write(File.join(root, "docs/wiki.yml"), <<~YAML)
+        project: { name: w, repo: "https://github.com/a/w" }
+        pages: [{ title: Secrets, from: [{ file: ../.env, whole: true }] }]
+      YAML
+      expect { Github::Wiki::Pub::Site.generate(root:, format: false) }.to raise_error(/\.\.\/\.env is outside the repository/)
+    end
+  end
+
   describe "#last_commit_date" do
     before do
       root

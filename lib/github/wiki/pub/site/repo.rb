@@ -27,9 +27,18 @@ module Github
             @dates = {}
           end
 
-          # @param rel [String]
-          # @return [String]
-          def abs(rel) = rel.start_with?("/") ? rel : File.join(@root, rel)
+          # Every read goes through here, so a config cannot lift `../../.env`
+          # or `/etc/hosts` into a page that publish then pushes.
+          #
+          # @param rel [String] a path or glob, relative to the root
+          # @return [String] the absolute path
+          # @raise [Error] when it leads outside the repository
+          def abs(rel)
+            full = File.expand_path(rel, @root)
+            return full if full == @root || full.start_with?("#{@root}/")
+
+            raise Error, "#{rel} is outside the repository #{@root}"
+          end
 
           def exist?(rel) = File.exist?(abs(rel))
           def file?(rel) = File.file?(abs(rel))

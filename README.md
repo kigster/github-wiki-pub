@@ -105,7 +105,7 @@ pages:
     drift: true
 ```
 
-The config is checked before any page is built, and every mistake is listed at once: an unknown key at any level (`page:` for `pages:`), a value of the wrong shape, a config with no pages, a parent that no page has as its title, and parents that loop. YAML anchors and aliases are allowed.
+The config is checked before any page is built, and every mistake is listed at once: an unknown key at any level (`page:` for `pages:`), a value of the wrong shape, a config with no pages, a parent that no page has as its title, and parents that loop. YAML anchors and aliases are allowed. Every path and glob in it is read relative to the repository root, and one that leads outside it (`../.env`, `/etc/hosts`) is an error, so `publish` cannot push a file from elsewhere on the machine.
 
 A page may combine several of `from`, `collection`, `frontmatter_table`, `diagrams`, `justfile`, `ci` and `renderer`; they render in that order. Links in lifted markdown resolve against the source file's own directory: a link to a file that is a whole page becomes a wiki link, an image becomes a raw URL, anything else a blob URL at `ref`. A missing section, file or link target, a glob that matches no file, and frontmatter that does not parse are printed after the build and listed on the drift page. The output directory (`out`, or `--out`) is never read as a source: no glob lists its files, so a wiki generated under `docs/` neither reports itself as uncovered nor changes on a second `generate`.
 
