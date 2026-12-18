@@ -80,7 +80,7 @@ module Github
           # @return [String] "Foo Bar" for "foo-bar" or "foo_bar"
           def titleize(name) = name.to_s.split(/[-_\s]+/).map(&:capitalize).join(" ")
 
-          # @return [String] "label_sync" for "LabelSync", "a/b_c" for "A::BC"
+          # @return [String] "label_sync" for "LabelSync", "widget/core" for "Widget::Core"
           def snake(name) = name.to_s.gsub("::", "/").gsub(/([A-Z]+)([A-Z][a-z])/, '\1_\2').gsub(/([a-z\d])([A-Z])/, '\1_\2').tr("-", "_").downcase
         end
       end
