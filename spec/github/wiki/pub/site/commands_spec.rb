@@ -15,7 +15,8 @@ RSpec.describe Github::Wiki::Pub::Site::Commands do
   end
 
   it "reports a command that fails or cannot start", :aggregate_failures do
-    expect { commands.document("ruby -e 'warn %(nope); exit 3'") }.to raise_error(/failed \(3\): nope/)
+    # $stderr.puts, not warn: RUBYOPT=-W0 (set by .envrc) silences Kernel#warn.
+    expect { commands.document("ruby -e '$stderr.puts %(nope); exit 3'") }.to raise_error(/failed \(3\): nope/)
     expect { commands.document("no-such-binary-gwp") }.to raise_error(/could not run/)
   end
 
