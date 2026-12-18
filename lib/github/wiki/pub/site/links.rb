@@ -9,11 +9,14 @@ module Github
         # Every URL a page contains: links into the repository, links between
         # wiki pages, and the rewriting of links in markdown lifted from a file.
         class Links
-          # A link, whose label may itself hold code as in [`x.md`](x.md), or a
-          # bare code span. The leftmost match wins, so a code span such as
-          # `[text](A)` is matched as code first and left alone: it is an
-          # example of link syntax, not a link.
-          LINK_OR_CODE = /(!?)\[((?:[^\]`]|`[^`]*`)*)\]\(([^)\s]+)\)|`[^`]*`/
+          # A link, whose label may itself hold code as in [`x.md`](x.md) and
+          # whose target may carry a title as in [x](x.md "X"), or a bare code
+          # span. The leftmost match wins, so a code span such as `[text](A)`
+          # is matched as code first and left alone: it is an example of link
+          # syntax, not a link.
+          LINK_OR_CODE = /(!?)\[((?:[^\]`]|`[^`]*`)*)\]\(([^)\s]+)((?:\s+(?:"[^"]*"|'[^']*'))?)\)|`[^`]*`/
+          # A reference definition, `[name]: target "title"`, on a line of its own.
+          REFERENCE = /\A(\s{0,3}\[[^\]]+\]:[ \t]*)(<?)([^\s<>]+)(>?)(.*)\z/m
           EXTERNAL = %r{\A(?:[a-z][a-z0-9+.-]*:|#|//)}i
 
           # @return [Hash{String => String}] repo path => title of the wiki page
@@ -81,14 +84,18 @@ module Github
 
           def rewrite_line(line, from_path)
             dir = File.dirname(from_path)
+            if (ref = line.match(REFERENCE)) && !ref[3].match?(EXTERNAL)
+              return "#{ref[1]}#{ref[2]}#{resolve(ref[3], dir, image: false, from: from_path)}#{ref[4]}#{ref[5]}"
+            end
+
             line.gsub(LINK_OR_CODE) do
               match = Regexp.last_match
               next match[0] if match[0].start_with?("`")
 
-              bang, label, target = match.captures
+              bang, label, target, title = match.captures
               next match[0] if target.match?(EXTERNAL)
 
-              "#{bang}[#{label}](#{resolve(target, dir, image: !bang.empty?, from: from_path)})"
+              "#{bang}[#{label}](#{resolve(target, dir, image: !bang.empty?, from: from_path)}#{title})"
             end
           end
 

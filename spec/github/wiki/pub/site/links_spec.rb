@@ -29,6 +29,20 @@ RSpec.describe Github::Wiki::Pub::Site::Links do
       expect(links.rewrite("[g](My%20Guide.md)\n", "docs/guide.md")).to eq("[g](My-Guide.md)\n")
     end
 
+    it "rewrites a link with a title, keeping the title" do
+      expect(links.rewrite(%([r](../README.md "The readme") and ![i](img/logo.png 'x')\n), "docs/guide.md"))
+        .to eq(%([r](https://github.com/a/w/blob/main/README.md "The readme") and ![i](https://github.com/a/w/raw/main/docs/img/logo.png 'x')\n))
+    end
+
+    it "rewrites a reference definition, and leaves an external one alone", :aggregate_failures do
+      text = "[readme]: ../README.md \"Readme\"\n  [spaced]: <My%20Guide.md>\n[web]: https://example.com/x.md\n"
+      expect(links.rewrite(text, "docs/guide.md")).to eq(
+        "[readme]: https://github.com/a/w/blob/main/README.md \"Readme\"\n  [spaced]: <https://github.com/a/w/blob/main/docs/My%20Guide.md>\n" \
+        "[web]: https://example.com/x.md\n"
+      )
+      expect(problems).to be_empty
+    end
+
     it "leaves external links, anchors and fenced code byte for byte", :aggregate_failures do
       text = <<~MD
         [web](https://example.com/x.md) [top](#top) [mail](mailto:a@example.com) [cdn](//cdn.example.com/x.md)
