@@ -2,15 +2,13 @@
 
 require "dry/cli/ui"
 
-
 module Github
   module Wiki
     module Pub
       module CLI
-        class Setup < BaseCommand
-          include Dry::CLI::UI
-
-          desc "Install dependencies (requires node.js & npm"
+        # Installs github-wikito-converter, which `wiki to-html` shells out to.
+        class Setup < Command
+          desc "Install github-wikito-converter (requires Node.js and npm)"
 
           def call(**)
             if system("/usr/bin/env bash -c 'command -V gwtc >/dev/null 2>&1'")
@@ -18,7 +16,7 @@ module Github
               return true
             end
 
-            ui.puts "Installing github-wikito-converter NPM package..."
+            ui.status "Installing the github-wikito-converter npm package..."
             exit 1 unless system("/usr/bin/env bash -c 'command -V npm >/dev/null 2>&1' || { echo 'npm not found, please install Node.js and npm.'; exit 1; }")
             result = system("npm install -g github-wikito-converter")
             if result
