@@ -2,11 +2,11 @@
 
 ![Coverage](docs/badges/coverage_badge.svg)
 
-Publishes a GitHub wiki as a single HTML document that reads well.
+Generates a GitHub wiki from the repository it documents, publishes it, and exports it as a single HTML document that reads well.
 
 A wiki exported from markdown to HTML loses what GitHub renders for you: `> [!NOTE]` admonitions arrive as plain quotes with a literal `[!NOTE]`, mermaid diagrams arrive as highlighted source code, and each page carries its title twice. `github-wiki-pub` fixes the export in place. It is for whoever publishes the wiki, a person or an agent, and it is safe to run any number of times on the same file.
 
-It will grow to replace the `bin/wiki-gen` and `bin/wiki-publish` scripts of `equilibris-atlas`, kept for reference at the root of this repository as `wiki-gen`, `wiki_gen/pages.rb` and `wiki-publish`. They are not part of the gem.
+The wiki is never written by hand. One file, `docs/wiki.yml`, names every page, its place in the tree and the sources it is built from; `gwp wiki generate` lifts those sections verbatim and links each page back to them. It replaces the `bin/wiki-gen` and `bin/wiki-publish` scripts of `equilibris-atlas`, whose copies in this repository's `bin/` are kept for reference and are not part of the gem.
 
 ## Installation
 
@@ -23,11 +23,100 @@ gem install github-wiki-pub
 The executable is installed twice, as `github-wiki-pub` and as the shorter `gwp`.
 
 ```text
+gwp wiki init [--dry-run]                          # draft docs/wiki.yml from the repository
+gwp wiki generate [-o DIR]                         # build the pages docs/wiki.yml declares into wiki/
+gwp wiki check                                     # exit 1 when wiki/ is stale (for CI)
+gwp wiki publish [--dry-run]                       # build and push to the repository's GitHub wiki
 gwp wiki to-html WIKI_DIR [-o FILE.html] [OPTIONS]   # render a markdown wiki to one HTML file, then clean it
 gwp clean-html FILES... [OPTIONS]                  # clean wiki HTML exports
 gwp version                                        # print the version (also -V, --version)
 gwp completion bash|zsh                            # print a shell completion script
 ```
+
+### `wiki init`, `generate`, `check`, `publish`
+
+```bash
+gwp wiki init                 # writes docs/wiki.yml; edit it
+gwp wiki generate             # writes wiki/*.md, links ending in .md, browsable in the repository
+gwp wiki check                # in CI: fails when wiki/ no longer matches the sources
+gwp wiki publish --dry-run    # builds with wiki links, commits in a throwaway clone of <repo>.wiki.git
+gwp wiki publish              # ...and pushes
+```
+
+`init` reads the top-level manifest (`*.gemspec`, `Cargo.toml`, `package.json`, `pyproject.toml`, `go.mod`, `mix.exs`, `config/application.rb`) and the README for the project's name, title, tagline and URL, then groups the repository's markdown by directory. Dense directories become pages; tests, fixtures, recordings and frozen copies (`before/`, `archive/`) are written commented out, each with the reason. Every guess names its source in a comment.
+
+Every page carries the date of the last commit, not the date it was built, so `check` gives the same answer on any day. Each generated file starts with a marker line, and only marked files are ever deleted, so pages written by hand in the wiki survive `publish`. GitHub creates a wiki's repository only once its first page is saved in the web UI; `publish` says so when it cannot clone one.
+
+`generate` runs mdformat only when `mdformat --version` lists `mdformat_gfm`, because a bare mdformat escapes every `|` in a table.
+
+### Wiki config
+
+```yaml
+project:
+  name: widget
+  title: Widget Works               # default: the name, titleized
+  tagline: Makes widgets.
+  repo: https://github.com/acme/widget
+  ref: main                         # source links point at this ref
+  out: wiki
+  allow_commands: false             # true lets `from:` lift from a command's output
+renderers: docs/wiki_renderers.rb   # optional: project code that draws page bodies
+home:
+  intro: Start here.
+  from: [{ file: README.md, preamble: true }]
+sidebar: { depth: 3 }
+footer: "Generated from [{title}]({repo}) at the commit of {date}."
+drift:
+  uncovered: "docs/**/*.md"         # every one of these should be on some page
+  exempt: [docs/badges/**]
+pages:
+  - title: Overview
+    purpose: One line under the heading, and on Home.
+    intro: Free text before the lifted sections.
+    from:
+      - { file: README.md, preamble: true }              # between the H1 and the first H2
+      - { file: README.md, section: Install }            # a heading and its body
+      - { file: README.md, section: Usage, title: How to use it }
+      - { file: README.md, section: Usage, heading: false }
+      - { file: docs/guide.md, whole: true }             # everything after the H1; the file now links here
+      - { command: bundle exec mytool docs, section: Rules }
+  - title: Decisions
+    parent: Overview                # nests the page; parents must exist
+    sidebar: false                  # keep its children out of _Sidebar
+    collection: { glob: "docs/decisions/*.md", exclude: [docs/decisions/draft-*.md] }
+  - title: Agents
+    frontmatter_table:
+      glob: "agents/*.md"
+      columns: [{ key: name, as: link }, { key: description, as: summary }, handles]
+  - title: Architecture
+    diagrams:
+      glob: "docs/architecture/widget*.md"
+      names: [Widget, Widget::Core]  # each file's H1, minus prefix:
+      prefix: ""
+      doc_comment: ["lib/{snake}.rb"]
+      source_files: "lib/{snake}/**/*.rb"
+      compare: { dir: docs/architecture/before, label: Before the refactor }
+  - title: Development
+    justfile: [justfile]
+    ci: [.circleci/config.yml, ".github/workflows/*.yml"]
+  - title: States
+    renderer: states                # registered in the renderers file
+  - title: Documentation Drift
+    drift: true
+```
+
+A page may combine several of `from`, `collection`, `frontmatter_table`, `diagrams`, `justfile`, `ci` and `renderer`; they render in that order. Links in lifted markdown resolve against the source file's own directory: a link to a file that is a whole page becomes a wiki link, an image becomes a raw URL, anything else a blob URL at `ref`. A missing section, file or link target is printed after the build and listed on the drift page.
+
+A renderers file is ordinary Ruby that the build loads, as trusted as a Rakefile:
+
+```ruby
+Github::Wiki::Pub.renderer(:states) do |cfg, site|
+  site.cite("lib/widget/states.rb")   # listed under the page's Sources
+  "| State | Meaning |\n| --- | --- |\n| new | just made |\n"
+end
+```
+
+`site` offers `repo`, `doc(path)`, `cite(path)`, `source(path)`, `page_link(title)`, `lift(entry, document, label:)`, `lift_entry(entry)`, `page(title, parent:) { body }`, `later { }` and `problem(message)`.
 
 ### `wiki to-html`
 
