@@ -26,6 +26,10 @@ module Github
           0
         rescue SystemExit => e
           e.status
+        rescue Interrupt
+          # Ctrl-C, e.g. during gwp setup's npm install: no backtrace, the shell's status.
+          @stderr.puts "interrupted"
+          130
         rescue StandardError => e
           @stderr.puts "error: #{e.message}"
           @stderr.puts(e.backtrace) if @argv.intersect?(%w[-v --verbose])
