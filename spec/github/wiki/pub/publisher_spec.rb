@@ -149,7 +149,7 @@ RSpec.describe Github::Wiki::Pub::Publisher do
     end
 
     it "refuses a repo that is not on GitHub" do
-      File.write(File.join(root, "docs/wiki.yml"), "project: { name: w, repo: 'https://gitlab.com/a/w' }\n")
+      File.write(File.join(root, "docs/wiki.yml"), "project: { name: w, repo: 'https://gitlab.com/a/w' }\npages: [{ title: A }]\n")
       expect { described_class.new(root:).remotes(cfg) }.to raise_error(/not a GitHub URL/)
     end
   end

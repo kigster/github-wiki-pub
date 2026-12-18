@@ -9,7 +9,7 @@ RSpec.describe Github::Wiki::Pub::Site::Config do
   end
 
   it "reads the project and its defaults", :aggregate_failures do
-    cfg = load("project: { name: my-thing, repo: 'https://github.com/a/b/' }\npages: []\n")
+    cfg = load("project: { name: my-thing, repo: 'https://github.com/a/b/' }\npages: [{ title: A }]\n")
     expect([cfg.title, cfg.repo_url, cfg.ref, cfg.out, cfg.sidebar_depth, cfg.tagline]).to eq(["My Thing", "https://github.com/a/b", "main", "wiki", 3, ""])
     expect([cfg.allow_commands?, cfg.renderers, cfg.home, cfg.drift]).to eq([false, nil, {}, {}])
     expect(cfg.footer).to include("{title}")
@@ -39,6 +39,79 @@ RSpec.describe Github::Wiki::Pub::Site::Config do
         "- pages[2] has no title", "- pages[3] must be a mapping"
       )
     }
+  end
+
+  def problems(yaml)
+    load(yaml)
+    []
+  rescue Github::Wiki::Pub::Error => e
+    e.message.lines.drop(1).map { |l| l.strip.delete_prefix("- ") }
+  end
+
+  let(:minimal) { "project: { name: a, repo: 'https://github.com/a/a' }\n" }
+
+  it "names an unknown top-level key, and the allowed ones, instead of building no pages", :aggregate_failures do
+    expect(problems("#{minimal}page:\n  - title: A\n")).to eq([
+      'the config has an unknown key "page" (allowed: project, home, sidebar, footer, renderers, drift, pages)',
+      "pages is required, and must list at least one page"
+    ])
+  end
+
+  it "refuses a config with no pages" do
+    expect(problems("#{minimal}pages: []\n")).to eq(["pages is required, and must list at least one page"])
+  end
+
+  it "checks the project's keys and their types", :aggregate_failures do
+    expect(problems("project: { name: a, repo: r, colour: red, out: 5, allow_commands: 'true' }\npages: [{ title: A }]\n")).to eq([
+      'project has an unknown key "colour" (allowed: name, title, tagline, repo, ref, out, allow_commands)',
+      "project.out must be a string", 'project.allow_commands must be true or false, not "true"'
+    ])
+    expect(problems("project: foo\npages: [{ title: A }]\n")).to eq(["project must be a mapping"])
+    expect(problems("pages: [{ title: A }]\n")).to eq(["project is required"])
+  end
+
+  it "checks the shape of each section rather than crashing on it", :aggregate_failures do
+    expect(problems("#{minimal}home:\nsidebar: 3\nfooter: [x]\nrenderers: 1\ndrift: x\npages: [{ title: A }]\n")).to eq([
+      "home must be a mapping", "sidebar must be a mapping", "footer must be a string", "renderers must be a string",
+      "drift must be a mapping"
+    ])
+    expect(problems("#{minimal}home: { intro: x, form: [] , from: [{ file: a.md }] }\nsidebar: { depth: deep, width: 2 }\n" \
+                    "drift: { uncoverd: x }\npages: [{ title: A }]\n")).to eq([
+      'home has an unknown key "form" (allowed: intro, from)', "home from[0] needs section, preamble or whole",
+      'sidebar has an unknown key "width" (allowed: depth)', "sidebar.depth must be a whole number",
+      'drift has an unknown key "uncoverd" (allowed: uncovered, exempt)'
+    ])
+  end
+
+  it "checks the shape of each page type", :aggregate_failures do
+    yaml = <<~YAML
+      #{minimal}pages:
+        - { title: A, collection: "docs/*.md" }
+        - { title: B, collection: { globs: "x" } }
+        - { title: C, frontmatter_table: { glob: x } }
+        - { title: D, diagrams: {} }
+        - { title: E, justfile: { a: 1 }, ci: [x, 2], from: { file: x } }
+    YAML
+    expect(problems(yaml)).to eq([
+      'page "A" collection must be a mapping',
+      'page "B" collection has an unknown key "globs" (allowed: glob, files, exclude)', 'page "B" collection needs glob or files',
+      'page "C" frontmatter_table needs columns', 'page "D" diagrams needs glob',
+      'page "E" justfile must be a path or a list of paths', 'page "E" ci must be a path or a list of paths',
+      'page "E" from must be a list'
+    ])
+  end
+
+  it "finds pages whose parents loop, which no top-level page reaches", :aggregate_failures do
+    yaml = "#{minimal}pages:\n  - { title: Top }\n  - { title: A, parent: B }\n  - { title: B, parent: A }\n  - { title: Self, parent: Self }\n"
+    expect(problems(yaml)).to eq([
+      'page "A" never reaches a top-level page: A → B → A', 'page "B" never reaches a top-level page: B → A → B',
+      'page "Self" never reaches a top-level page: Self → Self'
+    ])
+  end
+
+  it "accepts YAML anchors, and names the file for any YAML error", :aggregate_failures do
+    expect(problems("#{minimal}pages:\n  - &a { title: A }\n  - { title: B, parent: A }\n")).to be_empty
+    expect { load("#{minimal}when: 2026-01-02\n") }.to raise_error(%r{docs/wiki.yml is not valid YAML: Tried to load unspecified class: Date})
   end
 
   it "rejects the repo placeholder init writes when it finds no URL" do
