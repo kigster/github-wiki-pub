@@ -41,8 +41,6 @@ module WikiGen
   VERSION = '2.0.0'
   ROOT = File.expand_path('..', __dir__)
   REPO = File.read(File.join(ROOT, '.git/config'))[/^github\.com\/([^\/]+)\//, 1]
-  pp REPO
-  exit 1
   # Source links point at this ref. `main` is right for a published wiki; pass
   # --ref <branch> when previewing a wiki generated from unmerged work, or the
   # links will 404 until the branch lands.
