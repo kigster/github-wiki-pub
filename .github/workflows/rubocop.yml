@@ -1,4 +1,4 @@
-name: Ruby
+name: RuboCop
 
 on:
   push:
@@ -11,16 +11,9 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  rubocop:
     runs-on: ubuntu-latest
-    name: Ruby ${{ matrix.ruby }}
-    strategy:
-      matrix:
-        ruby:
-          - '3.2.3'
-          - '3.7'
-          - '4.0'
-
+    name: RuboCop
     steps:
       - uses: actions/checkout@v7
         with:
@@ -28,8 +21,7 @@ jobs:
       - name: Set up Ruby
         uses: ruby/setup-ruby@v1
         with:
-          ruby-version: ${{ matrix.ruby }}
+          ruby-version: .ruby-version
           bundler-cache: true
-      - name: Run the default task
+      - name: Run RuboCop
         run: bundle exec rubocop --parallel
-

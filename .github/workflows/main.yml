@@ -1,4 +1,4 @@
-name: Ruby
+name: Specs
 
 on:
   push:
@@ -11,14 +11,14 @@ permissions:
   contents: read
 
 jobs:
-  build:
+  specs:
     runs-on: ubuntu-latest
-    name: Ruby ${{ matrix.ruby }}
+    name: Specs on Ruby ${{ matrix.ruby }}
     strategy:
+      fail-fast: false
       matrix:
+        # The gemspec requires Ruby >= 4.0.
         ruby:
-          - '3.2.3'
-          - '3.7'
           - '4.0'
 
     steps:
@@ -30,6 +30,5 @@ jobs:
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true
-      - name: Run the default task
+      - name: Run the specs
         run: bundle exec rspec --format progress
-
