@@ -19,6 +19,7 @@ module Github
             def call(out: nil, link_style: "repo", format: true, **)
               outcome = Site.generate(**site_args(**), out:, link_style:, format:)
               report(outcome.problems)
+              report_format(outcome.formatted)
               self.out.puts "#{outcome.files.size} pages written to #{File.dirname(outcome.files.first)}"
             end
           end

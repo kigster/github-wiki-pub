@@ -8,8 +8,10 @@ module Github
       # Builds a GitHub wiki from a repository and its docs/wiki.yml. The
       # facade the CLI calls; everything else in the namespace is behind it.
       module Site
-        # What one generate or check produced.
-        Outcome = Data.define(:files, :problems, :stale)
+        # What one generate or check produced. +formatted+ is whether
+        # mdformat ran: false when it was asked for and is not installed with
+        # its GFM plugin, nil when it was not asked for.
+        Outcome = Data.define(:files, :problems, :stale, :formatted)
 
         module_function
 
@@ -47,8 +49,9 @@ module Github
           repo = Repo.new(root, ignore: [cfg.out, wiki])
           builder = Builder.new(repo:, config: cfg, link_style:, ref:)
           result = builder.build
-          files = Writer.new(builder, format:).write(result.pages, into)
-          Outcome.new(files:, problems: result.problems, stale: [])
+          writer = Writer.new(builder, format:)
+          files = writer.write(result.pages, into)
+          Outcome.new(files:, problems: result.problems, stale: [], formatted: writer.formatted)
         end
         private_class_method :build
 

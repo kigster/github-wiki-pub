@@ -20,6 +20,13 @@ RSpec.describe "gwp wiki init, generate, check and publish", type: :aruba do
       expect(File.read(expand_path("out/Overview.md"))).to include("[guide](User-Guide)")
     end
 
+    it "says when mdformat cannot run, rather than formatting on some machines only" do
+      allow(Open3).to receive(:capture2e).and_call_original
+      allow(Open3).to receive(:capture2e).with("mdformat", "--version").and_raise(Errno::ENOENT)
+      run_command_and_stop("gwp wiki generate --root repo")
+      expect(last_command_started).to have_output_on_stderr(/mdformat with its GFM plugin \(mdformat-gfm\) is not installed: pages were written unformatted/)
+    end
+
     it "fails clearly without a config" do
       run_command_and_stop("gwp wiki generate --root repo --config nope.yml", fail_on_error: false)
       expect(last_command_started).to have_exit_status(1).and have_output_on_stderr(/error: no wiki config at nope.yml/)
@@ -45,14 +52,14 @@ RSpec.describe "gwp wiki init, generate, check and publish", type: :aruba do
     before { SampleRepo.git(expand_path("."), "init", "--quiet", "--bare", bare) }
 
     it "pushes, then says it is current", :aggregate_failures do
-      run_command_and_stop("gwp wiki publish --root repo --remote #{bare}")
+      run_command_and_stop("gwp wiki publish --root repo --remote #{bare} --no-format")
       expect(last_command_started).to have_output_on_stdout(/wiki\.git: pushed \h+ \(16 pages\)/)
-      run_command_and_stop("gwp wiki publish --root repo --remote #{bare}")
+      run_command_and_stop("gwp wiki publish --root repo --remote #{bare} --no-format")
       expect(last_command_started).to have_output_on_stdout(/wiki\.git: already current, 16 pages/)
     end
 
     it "pushes nothing on a dry run" do
-      run_command_and_stop("gwp wiki publish --root repo --remote #{bare} -n")
+      run_command_and_stop("gwp wiki publish --root repo --remote #{bare} -n --no-format")
       expect(last_command_started).to have_output_on_stdout(/would push \h+ \(16 pages, dry run\)/)
     end
   end

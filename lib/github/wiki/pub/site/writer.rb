@@ -15,6 +15,15 @@ module Github
           # Pages written by the bin/wiki-gen this gem replaces; cleaned up too.
           LEGACY_MARKERS = ["<!-- generated-by: bin/wiki-gen -->"].freeze
 
+          # How `mdformat --version` lists the GFM plugin: `mdformat-gfm 1.0.0`,
+          # or `mdformat_gfm: 0.3.6` in older releases. Not mdformat_gfm_alerts,
+          # which is a different plugin.
+          GFM_PLUGIN = /mdformat[-_]gfm\b/
+
+          # @return [Boolean, nil] whether the last #write ran mdformat; nil
+          #   when formatting was not asked for
+          attr_reader :formatted
+
           # @param site [Builder]
           # @param format [Boolean] run mdformat when its GFM plugin is installed
           def initialize(site, format: true)
@@ -99,15 +108,22 @@ module Github
 
           # A bare mdformat escapes every `|` and wrecks GFM tables, so it runs
           # only when the GFM plugin is installed alongside it.
+          #
+          # @raise [Error] when mdformat runs and fails
           def format!(files)
-            return unless @format && !files.empty? && mdformat_gfm?
+            @formatted = nil
+            return unless @format && !files.empty?
 
-            Open3.capture2e("mdformat", "--wrap", "keep", *files)
+            @formatted = mdformat_gfm?
+            return unless @formatted
+
+            out, status = Open3.capture2e("mdformat", "--wrap", "keep", *files)
+            raise Error, "mdformat failed (#{status.exitstatus}): #{out.strip}" unless status.success?
           end
 
           def mdformat_gfm?
             out, status = Open3.capture2e("mdformat", "--version")
-            status.success? && out.include?("mdformat_gfm")
+            status.success? && out.match?(GFM_PLUGIN)
           rescue SystemCallError
             false
           end

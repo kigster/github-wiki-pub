@@ -5,7 +5,9 @@ RSpec.describe Github::Wiki::Pub::Publisher do
 
   let(:bare) { File.join(@sample_dir, "wiki.git") }
 
-  def publish(**opts) = described_class.new(root:, remote: bare, **opts).call
+  # format: false, so what is pushed does not depend on whether this
+  # machine has mdformat (see writer_spec for that).
+  def publish(**opts) = described_class.new(root:, remote: bare, format: false, **opts).call
 
   def remote_files
     out = SampleRepo.git(bare, "ls-tree", "--name-only", "HEAD")
@@ -109,7 +111,7 @@ RSpec.describe Github::Wiki::Pub::Publisher do
       out, status = Open3.capture2e(*argv, chdir:)
       [out, status.success?]
     end
-    expect { described_class.new(root:, remote: bare, shell:).call }.to raise_error(/git push to .* failed: rejected/)
+    expect { described_class.new(root:, remote: bare, format: false, shell:).call }.to raise_error(/git push to .* failed: rejected/)
   end
 
   # A shell that fails the git step +step+ and runs every other.
@@ -124,13 +126,13 @@ RSpec.describe Github::Wiki::Pub::Publisher do
 
   %w[add status commit rev-parse].each do |step|
     it "fails, rather than saying it is current, when git #{step} fails" do
-      expect { described_class.new(root:, remote: bare, shell: failing(step)).call }
+      expect { described_class.new(root:, remote: bare, format: false, shell: failing(step)).call }
         .to raise_error(Github::Wiki::Pub::Error, /git #{step} failed in the wiki clone: fatal: Unable to create/)
     end
   end
 
   it "names the --ref it built from in the commit message" do
-    described_class.new(root:, remote: bare, ref: "v1.2").call
+    publish(ref: "v1.2")
     expect(SampleRepo.git(bare, "log", "-1", "--format=%s")).to eq("Regenerate the Widget Works wiki from v1.2\n")
   end
 

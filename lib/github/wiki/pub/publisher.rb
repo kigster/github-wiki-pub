@@ -11,7 +11,8 @@ module Github
       # replace only the pages this gem wrote, commit, push.
       class Publisher
         # What a publish did. +commit+ is nil when nothing changed.
-        Outcome = Data.define(:remote, :files, :commit, :pushed, :problems)
+        # +formatted+ as in Site::Outcome.
+        Outcome = Data.define(:remote, :files, :commit, :pushed, :problems, :formatted)
 
         # The wiki repository does not exist until its first page is saved in
         # the web UI; GitHub offers no API to create it.
@@ -31,13 +32,17 @@ module Github
         # @param config [String]
         # @param remote [String, nil] overrides the clone URL
         # @param dry_run [Boolean] commit in a throwaway clone, push nothing
+        # @param ref [String, nil] overrides project.ref
+        # @param format [Boolean] run mdformat, as generate does
         # @param shell [#call] runs argv with chdir:, returns [output, success]
-        def initialize(root:, config: Site::Config::DEFAULT_PATH, remote: nil, dry_run: false, ref: nil, shell: nil)
+        def initialize(root:, config: Site::Config::DEFAULT_PATH, remote: nil, dry_run: false, ref: nil, format: true,
+                       shell: nil)
           @root = root
           @config = config
           @remote = remote
           @dry_run = dry_run
           @ref = ref
+          @format = format
           @shell = shell || method(:run)
         end
 
@@ -48,13 +53,14 @@ module Github
           Dir.mktmpdir("gwp-publish") do |tmp|
             stage = File.join(tmp, "stage")
             clone = File.join(tmp, "clone")
-            built = Site.generate(root: @root, config: @config, out: stage, link_style: "wiki", ref: @ref)
+            built = Site.generate(root: @root, config: @config, out: stage, link_style: "wiki", ref: @ref, format: @format)
             remote = clone!(cfg, clone)
             replaced = sync(stage, clone)
             commit = commit!(clone, cfg)
             push!(clone, remote) if commit && !@dry_run
             Outcome.new(remote:, files: built.files.map { |f| File.basename(f) }, commit:,
-                        pushed: !commit.nil? && !@dry_run, problems: built.problems + replaced)
+                        pushed: !commit.nil? && !@dry_run, problems: built.problems + replaced,
+                        formatted: built.formatted)
           end
         end
 

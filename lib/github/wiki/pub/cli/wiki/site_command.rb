@@ -25,6 +25,14 @@ module Github
               problems.each { |p| err.puts "  - #{p}" }
             end
 
+            # Say so when mdformat was asked for and could not run: pages
+            # built here and on a machine that has it differ byte for byte.
+            def report_format(formatted)
+              return unless formatted == false
+
+              err.puts "mdformat with its GFM plugin (mdformat-gfm) is not installed: pages were written unformatted"
+            end
+
             def site_args(root:, config:, ref: nil, **) = { root: File.expand_path(root), config:, ref: }
           end
         end

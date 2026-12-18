@@ -19,6 +19,7 @@ module Github
             def call(out: nil, link_style: "repo", format: true, **)
               outcome = Site.check(**site_args(**), out:, link_style:, format:)
               report(outcome.problems)
+              report_format(outcome.formatted)
               if outcome.stale.empty?
                 self.out.puts "wiki is current: #{outcome.files.size} pages"
                 return

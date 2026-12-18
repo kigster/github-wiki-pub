@@ -13,12 +13,14 @@ module Github
             option :remote, desc: "Clone and push this URL instead of <project.repo>.wiki.git"
             option :dry_run, type: :boolean, default: false, aliases: ["-n"],
                              desc: "Build and commit in a throwaway clone, push nothing"
+            option :format, type: :boolean, default: true, desc: "Run mdformat when its GFM plugin is installed"
 
             example ["", "--dry-run", "--remote git@github.com:acme/widget.wiki.git"]
 
-            def call(remote: nil, dry_run: false, **)
-              outcome = Publisher.new(**site_args(**), remote:, dry_run:).call
+            def call(remote: nil, dry_run: false, format: true, **)
+              outcome = Publisher.new(**site_args(**), remote:, dry_run:, format:).call
               report(outcome.problems)
+              report_format(outcome.formatted)
               out.puts summary(outcome, dry_run)
             end
 
