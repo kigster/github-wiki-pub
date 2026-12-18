@@ -101,8 +101,8 @@ module Github
 
           def github(candidate)
             url, source = candidate
-            slug = url.to_s[%r{github\.com[/:]([^/]+/[^/.]+)}, 1] or return nil
-            ["https://github.com/#{slug}", source]
+            slug = url.to_s[%r{github\.com[/:]([^/\s]+/[^/\s#?]+)}, 1] or return nil
+            ["https://github.com/#{slug.delete_suffix('.git')}", source]
           end
 
           # @return [String, nil] "owner/name" from origin

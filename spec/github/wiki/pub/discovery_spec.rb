@@ -41,6 +41,12 @@ RSpec.describe Github::Wiki::Pub::Discovery do
       expect(facts(id).values_at(0, 2, 3)).to eq([%w[pkg package.json], %w[Pack package.json], ["https://github.com/n/pkg", "package.json"]])
     end
 
+    it "keeps the dots in a repository's name, and drops .git and any path after it" do
+      urls = ["https://github.com/acme/foo.rb", "git+https://github.com/acme/foo.rb.git", "https://github.com/acme/foo.rb/tree/main#readme"]
+      expect(urls.map { |u| identity({ "package.json" => %({"name":"foo","homepage":"#{u}"}) }).repo_url.value.tap { FileUtils.rm_rf(Dir.glob("#{@dir}/{*,.git}")) } })
+        .to all(eq("https://github.com/acme/foo.rb"))
+    end
+
     it "ignores a broken package.json and falls back to the remote" do
       id = identity({ "package.json" => "{" }, remote: "git@github.com:own/thing.git")
       expect(facts(id).values_at(0, 3)).to eq([["thing", "git remote origin"], ["https://github.com/own/thing", "git remote origin"]])
