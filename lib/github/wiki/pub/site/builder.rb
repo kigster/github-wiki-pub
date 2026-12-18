@@ -17,9 +17,13 @@ module Github
           # @param config [Config]
           # @param link_style [String] "repo" or "wiki"
           # @param ref [String, nil] overrides project.ref
-          def initialize(repo:, config:, link_style: "repo", ref: nil)
+          # @param out [String, nil] the wiki's directory (default: project.out).
+          #   Neither it nor project.out is ever a source: committing the
+          #   generated pages must not change what the next build writes.
+          def initialize(repo:, config:, link_style: "repo", ref: nil, out: nil)
             @repo = repo
             @config = config
+            @wiki_dirs = [config.out, out].compact.filter_map { |d| inside(d) }.uniq
             @links = Links.new(repo:, base: config.repo_url, ref: ref || config.ref, style: link_style,
                                report: method(:problem))
             @lifter = Lifter.new(self)
@@ -102,6 +106,15 @@ module Github
             @sources = nil
           end
 
+          # @param paths [Array<String>] repo-relative; none means every file
+          # @return [String] YYYY-MM-DD of the newest commit to +paths+, the
+          #   wiki's own directories left out
+          def commit_date(paths = []) = @repo.last_commit_date(paths.sort, exclude: @wiki_dirs)
+
+          # @return [Array<String>] the repo-relative directories the wiki is
+          #   written to; their files are never documentation
+          def wiki_dirs = @wiki_dirs.dup
+
           # @return [Set<String>] every path a page has cited so far
           def used = @used.dup
 
@@ -112,6 +125,12 @@ module Github
           def problems = @problems.uniq
 
           private
+
+          # @return [String, nil] +dir+ relative to the root, nil when outside it
+          def inside(dir)
+            full = File.expand_path(dir, @repo.root)
+            full.delete_prefix("#{@repo.root}/") if full.start_with?("#{@repo.root}/")
+          end
 
           # Pages whose whole content is one file are known before any page is
           # built, so a link written on page one can point at page twenty.

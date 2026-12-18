@@ -1,6 +1,5 @@
 # frozen_string_literal: true
 
-require "date"
 require "open3"
 
 module Github
@@ -35,13 +34,32 @@ module Github
             Dir.glob(abs(pattern)).map { |p| p.delete_prefix("#{@root}/") }
           end
 
-          # The last commit's date: a rebuild of the same tree is then
-          # byte-identical whatever day it runs.
+          # The date of the newest commit that touched +paths+: a rebuild is
+          # then byte-identical whatever day it runs, and committing the
+          # generated wiki (left out through +exclude+) does not move it.
+          # When no commit touched them yet, the newest commit outside
+          # +exclude+.
           #
+          # @param paths [Array<String>] repo-relative; none means every file
+          # @param exclude [Array<String>] repo-relative paths that never count
           # @return [String] YYYY-MM-DD
-          def last_commit_date
-            out, status = Open3.capture2("git", "-C", @root, "log", "-1", "--format=%cs", err: File::NULL)
-            status.success? && !out.strip.empty? ? out.strip : Date.today.iso8601
+          # @raise [Error] when git cannot say, rather than guess today's date
+          def last_commit_date(paths = [], exclude: [])
+            @dates ||= {}
+            @dates[[paths, exclude]] ||= begin
+              excluded = exclude.map { |p| ":(exclude,literal)#{p}" }
+              date = commit_date(paths.map { |p| ":(literal)#{p}" } + excluded)
+              date.empty? ? commit_date(excluded) : date
+            end
+          end
+
+          private
+
+          def commit_date(pathspec)
+            out, err, status = Open3.capture3("git", "-C", @root, "log", "-1", "--format=%cs", "--", *pathspec)
+            raise Error, "cannot date the wiki pages: git log failed in #{@root}: #{err.strip}" unless status.success?
+
+            out.strip
           end
         end
       end

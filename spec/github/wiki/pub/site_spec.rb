@@ -158,9 +158,52 @@ RSpec.describe Github::Wiki::Pub::Site do
     end
   end
 
+  describe "dating" do
+    let(:later) { "2030-05-06T07:08:09Z" }
+
+    it "dates a page by the last commit to its own sources", :aggregate_failures do
+      File.write(File.join(root, "docs/guide.md"), "# Guide\n\nChanged.\n")
+      SampleRepo.commit(root, date: later)
+      described_class.generate(root:, format: false)
+      expect(page("User-Guide")).to include("from the commit of 2030-05-06.</sub>")
+      expect(page("Overview")).to include("from the commit of 2026-01-02.</sub>")
+      expect(page("_Footer")).to include("at the commit of 2030-05-06")
+    end
+
+    it "writes the same bytes after the wiki itself is committed on a later day" do
+      before = Dir.glob(File.join(root, "wiki", "*.md")).to_h { |f| [File.basename(f), File.read(f)] }
+      SampleRepo.commit(root, date: later)
+      described_class.generate(root:, format: false)
+      expect(Dir.glob(File.join(root, "wiki", "*.md")).to_h { |f| [File.basename(f), File.read(f)] }).to eq(before)
+    end
+
+    it "fails, rather than guessing today's date, when git cannot say" do
+      FileUtils.rm_rf(File.join(root, ".git"))
+      expect { described_class.generate(root:, format: false) }
+        .to raise_error(Github::Wiki::Pub::Error, /cannot date the wiki pages: git log failed in .*: fatal: not a git repository/)
+    end
+  end
+
   describe ".check" do
     it "is current right after a generate" do
       expect(described_class.check(root:, format: false).stale).to be_empty
+    end
+
+    it "stays current when sources and pages are committed together on a later day" do
+      File.write(File.join(root, "docs/guide.md"), "# Guide\n\nChanged.\n")
+      described_class.generate(root:, format: false)
+      SampleRepo.commit(root, date: "2030-05-06T07:08:09Z")
+      expect(described_class.check(root:, format: false).stale).to be_empty
+    end
+
+    it "ignores the gem version and dates in the stamps, nothing else", :aggregate_failures do
+      overview = File.join(root, "wiki", "Overview.md")
+      footer = File.join(root, "wiki", "_Footer.md")
+      File.write(overview, File.read(overview).sub(/github-wiki-pub \S+ from the commit of 2026-01-02/, "github-wiki-pub 9.9.9 from the commit of 1999-12-31"))
+      File.write(footer, File.read(footer).gsub("2026-01-02", "1999-12-31"))
+      expect(described_class.check(root:, format: false).stale).to be_empty
+      File.write(overview, File.read(overview).sub("Read on.", "Read off."))
+      expect(described_class.check(root:, format: false).stale).to eq(%w[Overview.md])
     end
 
     it "names every page that changed, appeared or went away" do

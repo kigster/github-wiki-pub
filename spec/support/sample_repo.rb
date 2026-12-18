@@ -197,13 +197,13 @@ module SampleRepo
     root
   end
 
-  def commit(root)
-    git(root, "add", "--all")
-    git(root, "-c", "user.name=Spec", "-c", "user.email=spec@example.com", "commit", "--quiet", "--allow-empty", "-m", "fixture")
+  def commit(root, date: DATE)
+    git(root, "add", "--all", date:)
+    git(root, "-c", "user.name=Spec", "-c", "user.email=spec@example.com", "commit", "--quiet", "--allow-empty", "-m", "fixture", date:)
   end
 
-  def git(root, *args)
-    env = { "GIT_COMMITTER_DATE" => DATE, "GIT_AUTHOR_DATE" => DATE }
+  def git(root, *args, date: DATE)
+    env = { "GIT_COMMITTER_DATE" => date, "GIT_AUTHOR_DATE" => date }
     out, status = Open3.capture2e(env, "git", "-C", root, *args)
     raise "git #{args.join(' ')}: #{out}" unless status.success?
 

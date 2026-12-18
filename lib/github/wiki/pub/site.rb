@@ -25,11 +25,8 @@ module Github
         def generate(root:, config: Config::DEFAULT_PATH, out: nil, link_style: "repo", ref: nil, format: true)
           repo = Repo.new(root)
           cfg = Config.load(config, repo)
-          builder = Builder.new(repo:, config: cfg, link_style:, ref:)
-          result = builder.build
           dir = File.expand_path(out || cfg.out, repo.root)
-          files = Writer.new(builder, format:).write(result.pages, dir)
-          Outcome.new(files:, problems: result.problems, stale: [])
+          build(repo, cfg, wiki: dir, into: dir, link_style:, ref:, format:)
         end
 
         # Build into a temporary directory and compare it with +out+.
@@ -37,21 +34,33 @@ module Github
         # @return [Outcome] +stale+ names every page that differs, is new, or is gone
         def check(root:, config: Config::DEFAULT_PATH, out: nil, link_style: "repo", ref: nil, format: true)
           repo = Repo.new(root)
-          dir = File.expand_path(out || Config.load(config, repo).out, repo.root)
+          cfg = Config.load(config, repo)
+          dir = File.expand_path(out || cfg.out, repo.root)
           Dir.mktmpdir("gwp-check") do |tmp|
-            fresh = generate(root:, config:, out: tmp, link_style:, ref:, format:)
-            Outcome.new(files: fresh.files, problems: fresh.problems, stale: diff(tmp, dir))
+            build(repo, cfg, wiki: dir, into: tmp, link_style:, ref:, format:).with(stale: diff(tmp, dir))
           end
         end
 
-        # @return [Array<String>] page file names that differ between the two
+        # @param wiki [String] the wiki's directory, which is never a source
+        # @param into [String] where to write the pages
+        # @return [Outcome]
+        def build(repo, cfg, wiki:, into:, link_style:, ref:, format:)
+          builder = Builder.new(repo:, config: cfg, link_style:, ref:, out: wiki)
+          result = builder.build
+          files = Writer.new(builder, format:).write(result.pages, into)
+          Outcome.new(files:, problems: result.problems, stale: [])
+        end
+        private_class_method :build
+
+        # @return [Array<String>] page file names that differ between the
+        #   two, the generation stamps aside (see Writer.comparable)
         def diff(fresh, current)
           ours = ->(d) { Dir.glob(File.join(d, "*.md")).select { |f| Writer.generated?(f) }.map { |f| File.basename(f) } }
           names = (ours.call(fresh) | ours.call(current)).sort
           names.reject do |name|
             a = File.join(fresh, name)
             b = File.join(current, name)
-            File.file?(a) && File.file?(b) && File.read(a) == File.read(b)
+            File.file?(a) && File.file?(b) && Writer.comparable(name, File.read(a)) == Writer.comparable(name, File.read(b))
           end
         end
       end

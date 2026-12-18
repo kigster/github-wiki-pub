@@ -51,7 +51,7 @@ module Github
           end
 
           def footer
-            date = @site.repo.last_commit_date
+            date = @site.commit_date(@site.used.to_a + [@config.path, @config.renderers].compact)
             "#{@config.footer.gsub('{title}', @config.title).gsub('{repo}', @config.repo_url).gsub('{date}', date)}\n"
           end
 
