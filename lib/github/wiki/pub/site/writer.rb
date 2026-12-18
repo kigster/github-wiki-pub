@@ -8,8 +8,9 @@ module Github
     module Pub
       module Site
         # Frames each page and writes the set into a directory. Only files
-        # carrying MARKER are ever deleted, so hand-written files in the same
-        # directory survive a rebuild.
+        # whose first line is MARKER, or one of LEGACY_MARKERS, are ever
+        # deleted, so hand-written files in the same directory survive a
+        # rebuild.
         class Writer
           MARKER = "<!-- generated-by: gwp wiki generate -->"
           # Pages written by the bin/wiki-gen this gem replaces; cleaned up too.
