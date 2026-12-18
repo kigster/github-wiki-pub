@@ -12,7 +12,7 @@ module Github
       #   Gwtc.new.to_html("wiki", "docs/wiki.html", title: "Acme")
       class Gwtc
         PACKAGE = "github-wikito-converter"
-        INSTALL_HINT = "install it with: npm install -g #{PACKAGE}".freeze
+        INSTALL_HINT = "install it with: gwp setup (or npm install -g #{PACKAGE})".freeze
 
         # Our option name => gwtc's flag. Booleans are passed bare, when true.
         FLAGS = {

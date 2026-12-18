@@ -27,6 +27,7 @@ gwp wiki to-html WIKI_DIR [-o FILE.html] [OPTIONS]   # render a markdown wiki to
 gwp clean-html FILES... [OPTIONS]                  # clean wiki HTML exports
 gwp version                                        # print the version (also -V, --version)
 gwp completion bash|zsh                            # print a shell completion script
+gwp setup                                          # install the gwtc converter with npm (also -s)
 ```
 
 ### `wiki to-html`
@@ -35,11 +36,13 @@ gwp completion bash|zsh                            # print a shell completion sc
 gwp wiki to-html ./wiki -o docs/wiki-app.html -t "Example App"
 ```
 
-Renders the wiki with [github-wikito-converter](https://github.com/yakivmospan/github-wikito-converter) (`gwtc`), then runs every `clean-html` step on the result. It needs Node and the converter:
+Renders the wiki with [github-wikito-converter](https://github.com/yakivmospan/github-wikito-converter) (`gwtc`), then runs every `clean-html` step on the result. It needs Node and the converter, which `gwp setup` installs:
 
 ```bash
-npm install -g github-wikito-converter
+gwp setup    # npm install -g github-wikito-converter, then checks that gwtc is on PATH
 ```
+
+`gwp setup` does nothing when the converter is already there, and refuses to install when `GWTC` names an executable that does not exist, since the npm package would not fix that.
 
 Set `GWTC` to run a different `gwtc` executable. The converter's own flags pass straight through:
 
