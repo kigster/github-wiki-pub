@@ -1,5 +1,6 @@
-inherit_from:
-- https://relaxed.ruby.style/rubocop.yml
+# Relaxed.Ruby.Style, from the relaxed-rubocop gem: relaxed.ruby.style no longer resolves.
+inherit_gem:
+  relaxed-rubocop: .rubocop.yml
 
 AllCops:
   NewCops: enable
