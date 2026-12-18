@@ -65,8 +65,8 @@ RSpec.describe "gwp setup", type: :aruba do
 
     it "refuses to install over a custom GWTC that is not runnable", :aggregate_failures do
       working_npm
-      set_environment_variable("GWTC", expand_path("custom/gwtc"))
-      setup_fails_with(%r{GWTC is set to ".*custom/gwtc", which is not a runnable executable})
+      set_environment_variable("GWTC", "custom/gwtc") # relative: a long absolute path wraps mid-word in the ui box
+      setup_fails_with(/GWTC is set to "custom\/gwtc", which is not a runnable executable/)
       expect(exist?("npm.args")).to be(false)
     end
 
@@ -95,7 +95,7 @@ RSpec.describe "gwp setup", type: :aruba do
 
   it "accepts the executable GWTC names", :aggregate_failures do
     fake("my-gwtc", "")
-    set_environment_variable("GWTC", expand_path("bin/my-gwtc"))
+    set_environment_variable("GWTC", "bin/my-gwtc") # relative, as above
     run_command_and_stop("gwp setup")
     expect(output).to match(%r{bin/my-gwtc is already installed})
   end
