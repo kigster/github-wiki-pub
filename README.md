@@ -42,7 +42,7 @@ Renders the wiki with [github-wikito-converter](https://github.com/yakivmospan/g
 gwp setup    # npm install -g github-wikito-converter, then checks that gwtc is on PATH
 ```
 
-`gwp setup` does nothing when the converter is already there, and refuses to install when `GWTC` names an executable that does not exist, since the npm package would not fix that.
+`gwp setup` does nothing when the converter is already there. When `GWTC` names a custom executable (anything but `gwtc`) that is not runnable, it refuses to install, since the npm package only provides `gwtc`; an empty `GWTC` counts as unset.
 
 Set `GWTC` to run a different `gwtc` executable. The converter's own flags pass straight through:
 

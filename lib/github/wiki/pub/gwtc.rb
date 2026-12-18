@@ -12,6 +12,7 @@ module Github
       #   Gwtc.new.to_html("wiki", "docs/wiki.html", title: "Acme")
       class Gwtc
         PACKAGE = "github-wikito-converter"
+        DEFAULT_EXECUTABLE = "gwtc"
         INSTALL_HINT = "install it with: gwp setup (or npm install -g #{PACKAGE})".freeze
 
         # Our option name => gwtc's flag. Booleans are passed bare, when true.
@@ -31,13 +32,20 @@ module Github
         attr_reader :executable
 
         # GWTC overrides which executable runs, for a pinned install or for tests.
-        def initialize(executable: ENV.fetch("GWTC", "gwtc"), runner: nil)
-          @executable = executable
+        # An empty GWTC counts as unset.
+        def initialize(executable: ENV.fetch("GWTC", ""), runner: nil)
+          @executable = executable.empty? ? DEFAULT_EXECUTABLE : executable
           @runner = runner
         end
 
         def available?
           !path.nil?
+        end
+
+        # True when GWTC names something other than the npm package's gwtc, which
+        # installing the package would not provide.
+        def custom?
+          executable != DEFAULT_EXECUTABLE
         end
 
         # The full command line, for --dry-run and for the log.
@@ -53,7 +61,7 @@ module Github
 
         def to_html(wiki_dir, output, **options)
           raise Error, "no such wiki directory: #{wiki_dir}" unless File.directory?(wiki_dir)
-          raise Error, "#{executable} not found; #{INSTALL_HINT}" unless available?
+          raise Error, missing_message unless available?
           raise Error, "--output must end in .html, got #{output}" unless output.end_with?(".html")
 
           # gwtc writes nothing, and still exits 0, when the directory is missing.
@@ -78,6 +86,12 @@ module Github
         end
 
         def path = Executable.find(executable)
+
+        def missing_message
+          return "#{executable} not found; #{INSTALL_HINT}" unless custom?
+
+          "GWTC is set to #{executable.inspect}, which is not a runnable executable; fix GWTC, or unset it to use #{DEFAULT_EXECUTABLE}"
+        end
 
         # gwtc prints deprecation noise on stderr, so it is shown only with --verbose.
         def runner(verbose)

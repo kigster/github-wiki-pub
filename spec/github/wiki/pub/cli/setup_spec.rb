@@ -63,11 +63,33 @@ RSpec.describe "gwp setup", type: :aruba do
       setup_fails_with(/gwtc is not on PATH.*npm prefix -g/)
     end
 
-    it "refuses to install over a GWTC that points nowhere", :aggregate_failures do
+    it "refuses to install over a custom GWTC that is not runnable", :aggregate_failures do
       working_npm
       set_environment_variable("GWTC", expand_path("custom/gwtc"))
-      setup_fails_with(%r{GWTC is set to .*custom/gwtc, which is not an executable})
+      setup_fails_with(%r{GWTC is set to ".*custom/gwtc", which is not a runnable executable})
       expect(exist?("npm.args")).to be(false)
+    end
+
+    it "says when npm was killed by a signal" do
+      fake("npm", "kill -9 $$")
+      setup_fails_with(/npm install -g github-wikito-converter was killed by signal 9/)
+    end
+
+    it "says when npm could not be started at all" do
+      write_file("bin/npm", "#!/nonexistent/interpreter\n")
+      chmod(0o755, "bin/npm")
+      setup_fails_with(/npm install -g github-wikito-converter could not start npm/)
+    end
+  end
+
+  context "when GWTC names the default gwtc, or nothing" do
+    %w[gwtc].push("").each do |value|
+      it "installs from npm for GWTC=#{value.inspect}" do
+        working_npm
+        set_environment_variable("GWTC", value)
+        run_command_and_stop("gwp setup")
+        expect(output).to match(/github-wikito-converter installed successfully/)
+      end
     end
   end
 
