@@ -5,6 +5,8 @@ RSpec.describe Github::Wiki::Pub::Site::Repo do
 
   subject(:repo) { described_class.new(root) }
 
+  let(:ignoring) { described_class.new(root, ignore: ["wiki", "/elsewhere"]) }
+
   describe "#last_commit_date" do
     before do
       root
@@ -13,9 +15,15 @@ RSpec.describe Github::Wiki::Pub::Site::Repo do
       SampleRepo.commit(root, date: "2030-05-06T07:08:09Z")
     end
 
-    it "leaves out the paths it is told to", :aggregate_failures do
+    it "leaves out the directories it ignores", :aggregate_failures do
       expect(repo.last_commit_date).to eq("2030-05-06")
-      expect(repo.last_commit_date([], exclude: ["wiki"])).to eq("2026-01-02")
+      expect(ignoring.last_commit_date).to eq("2026-01-02")
+    end
+
+    it "never globs an ignored directory, and drops one outside the root", :aggregate_failures do
+      expect(repo.glob("**/Home.md")).to eq(["wiki/Home.md"])
+      expect(ignoring.glob("**/Home.md")).to be_empty
+      expect(ignoring.ignored).to eq(["wiki"])
     end
 
     it "dates only the paths it is given" do
@@ -24,7 +32,7 @@ RSpec.describe Github::Wiki::Pub::Site::Repo do
 
     it "takes the newest commit outside the excluded paths for paths no commit touched yet", :aggregate_failures do
       expect(repo.last_commit_date(["not-committed.md"])).to eq("2030-05-06")
-      expect(repo.last_commit_date(["not-committed.md"], exclude: ["wiki"])).to eq("2026-01-02")
+      expect(ignoring.last_commit_date(["not-committed.md"])).to eq("2026-01-02")
     end
   end
 end

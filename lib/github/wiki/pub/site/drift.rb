@@ -10,6 +10,9 @@ module Github
         #   drift:
         #     uncovered: docs/**/*.md          # every one of these should be on a page
         #     exempt: [docs/badges/**]         # ...except these
+        #
+        # The config itself and the wiki's own pages (Repo#ignored) are never
+        # uncovered, so a wiki generated under docs/ does not report itself.
         class Drift
           # @param site [Builder]
           def initialize(site) = @site = site

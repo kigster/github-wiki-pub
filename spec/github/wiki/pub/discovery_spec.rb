@@ -105,6 +105,17 @@ RSpec.describe Github::Wiki::Pub::Discovery do
       expect(outcome.files.map { |f| File.basename(f) }).to include("Overview.md", "How-to-help.md", "Development.md", "Documentation-Drift.md")
     end
 
+    it "drafts a config whose wiki, written under docs/, builds the same twice and passes check", :aggregate_failures do
+      File.write(File.join(sample, "docs/wiki.yml"), described_class.draft(root: sample, out: "docs/wiki"))
+      site = Github::Wiki::Pub::Site
+      site.generate(root: sample, format: false)
+      expect(site.check(root: sample, format: false).stale).to be_empty
+      first = Dir.glob(File.join(sample, "docs/wiki/*.md")).to_h { |f| [f, File.read(f)] }
+      site.generate(root: sample, format: false)
+      expect(Dir.glob(File.join(sample, "docs/wiki/*.md")).to_h { |f| [f, File.read(f)] }).to eq(first)
+      expect(File.read(File.join(sample, "docs/wiki/Documentation-Drift.md"))).not_to include("docs/wiki/")
+    end
+
     it "falls back to the current branch, then main" do
       make({})
       expect(described_class.default_branch(@dir)).to eq("main").or eq("trunk")

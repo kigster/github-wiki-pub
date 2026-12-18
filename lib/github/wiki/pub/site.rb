@@ -23,29 +23,29 @@ module Github
         # @param format [Boolean]
         # @return [Outcome]
         def generate(root:, config: Config::DEFAULT_PATH, out: nil, link_style: "repo", ref: nil, format: true)
-          repo = Repo.new(root)
-          cfg = Config.load(config, repo)
-          dir = File.expand_path(out || cfg.out, repo.root)
-          build(repo, cfg, wiki: dir, into: dir, link_style:, ref:, format:)
+          cfg = Config.load(config, Repo.new(root))
+          dir = File.expand_path(out || cfg.out, root)
+          build(root, cfg, wiki: dir, into: dir, link_style:, ref:, format:)
         end
 
         # Build into a temporary directory and compare it with +out+.
         #
         # @return [Outcome] +stale+ names every page that differs, is new, or is gone
         def check(root:, config: Config::DEFAULT_PATH, out: nil, link_style: "repo", ref: nil, format: true)
-          repo = Repo.new(root)
-          cfg = Config.load(config, repo)
-          dir = File.expand_path(out || cfg.out, repo.root)
+          cfg = Config.load(config, Repo.new(root))
+          dir = File.expand_path(out || cfg.out, root)
           Dir.mktmpdir("gwp-check") do |tmp|
-            build(repo, cfg, wiki: dir, into: tmp, link_style:, ref:, format:).with(stale: diff(tmp, dir))
+            build(root, cfg, wiki: dir, into: tmp, link_style:, ref:, format:).with(stale: diff(tmp, dir))
           end
         end
 
-        # @param wiki [String] the wiki's directory, which is never a source
+        # @param wiki [String] the wiki's directory: neither it nor project.out
+        #   is ever a source (see Repo#ignored)
         # @param into [String] where to write the pages
         # @return [Outcome]
-        def build(repo, cfg, wiki:, into:, link_style:, ref:, format:)
-          builder = Builder.new(repo:, config: cfg, link_style:, ref:, out: wiki)
+        def build(root, cfg, wiki:, into:, link_style:, ref:, format:)
+          repo = Repo.new(root, ignore: [cfg.out, wiki])
+          builder = Builder.new(repo:, config: cfg, link_style:, ref:)
           result = builder.build
           files = Writer.new(builder, format:).write(result.pages, into)
           Outcome.new(files:, problems: result.problems, stale: [])
