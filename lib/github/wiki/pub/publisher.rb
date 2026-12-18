@@ -47,11 +47,11 @@ module Github
             clone = File.join(tmp, "clone")
             built = Site.generate(root: @root, config: @config, out: stage, link_style: "wiki", ref: @ref)
             remote = clone!(cfg, clone)
-            sync(stage, clone)
+            replaced = sync(stage, clone)
             commit = commit!(clone, cfg)
             push!(clone, remote) if commit && !@dry_run
             Outcome.new(remote:, files: built.files.map { |f| File.basename(f) }, commit:,
-                        pushed: !commit.nil? && !@dry_run, problems: built.problems)
+                        pushed: !commit.nil? && !@dry_run, problems: built.problems + replaced)
           end
         end
 
@@ -80,9 +80,44 @@ module Github
         end
 
         # Remove the pages this gem wrote, keep hand-written ones, copy ours in.
+        #
+        # The clone is someone else's repository: a page in it may be a
+        # symlink to any file on this machine. A symlink is never followed,
+        # neither to read its marker nor to write through it; one in the way
+        # of a generated page is removed and the page written in its place.
+        #
+        # @return [Array<String>] a note for each page that was not ours and
+        #   was replaced
         def sync(stage, clone)
-          Dir.glob(File.join(clone, "*.md")).each { |f| File.delete(f) if Site::Writer.generated?(f) }
-          Dir.glob(File.join(stage, "*.md")).each { |f| FileUtils.cp(f, clone) }
+          Dir.glob(File.join(clone, "*.md")).each do |f|
+            File.delete(f) if !File.symlink?(f) && Site::Writer.generated?(f)
+          end
+          Dir.glob(File.join(stage, "*.md")).filter_map do |f|
+            dest = inside!(clone, File.basename(f))
+            note = replaced(dest)
+            FileUtils.rm_f(dest)
+            FileUtils.cp(f, dest)
+            note
+          end
+        end
+
+        # @return [String] +name+'s path in +clone+
+        # @raise [Error] when that path would resolve outside the clone
+        def inside!(clone, name)
+          dest = File.join(clone, name)
+          return dest if File.realpath(File.dirname(dest)) == File.realpath(clone)
+
+          raise Error, "refusing to write #{name}: it resolves outside the wiki clone"
+        end
+
+        # The placeholder Home.md GitHub asks for is expected to go; any other
+        # page in the way was written by hand, or is a link out of the clone.
+        def replaced(dest)
+          name = File.basename(dest)
+          return "the wiki's #{name} is a symlink; replaced it with the generated page" if File.symlink?(dest)
+          return nil if !File.exist?(dest) || name == "Home.md"
+
+          "the wiki's #{name} was written by hand; replaced it with the generated page"
         end
 
         def commit!(clone, cfg)

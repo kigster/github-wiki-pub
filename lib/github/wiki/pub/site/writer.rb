@@ -64,8 +64,10 @@ module Github
             Dir.glob(File.join(dir, "*.md")).each { |f| File.delete(f) if self.class.generated?(f) }
           end
 
+          # A symlink in the way is replaced, never written through.
           def write_page(page, dir)
             path = File.join(dir, "#{page.slug}.md")
+            FileUtils.rm_f(path) if File.symlink?(path)
             File.write(path, render(page))
             path
           end

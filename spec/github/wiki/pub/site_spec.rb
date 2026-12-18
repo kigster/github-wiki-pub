@@ -142,6 +142,16 @@ RSpec.describe Github::Wiki::Pub::Site do
       expect(Dir.children(File.join(root, "wiki"))).to include("Mine.md", "Empty.md").and exclude("Stale.md", "Legacy.md")
     end
 
+    it "replaces a symlink in the output directory instead of writing through it", :aggregate_failures do
+      victim = File.join(@sample_dir, "victim.txt")
+      File.write(victim, "precious\n")
+      File.delete(File.join(root, "wiki", "Agents.md"))
+      File.symlink(victim, File.join(root, "wiki", "Agents.md"))
+      described_class.generate(root:, format: false)
+      expect(File.read(victim)).to eq("precious\n")
+      expect(File.symlink?(File.join(root, "wiki", "Agents.md"))).to be(false)
+    end
+
     it "uses wiki-style links when asked" do
       described_class.generate(root:, out: "w2", link_style: "wiki", ref: "v1", format: false)
       expect(File.read(File.join(root, "w2", "Overview.md"))).to include("[guide](User-Guide)", "/blob/v1/README.md")

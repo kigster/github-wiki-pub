@@ -27,14 +27,55 @@ RSpec.describe Github::Wiki::Pub::Publisher do
 
   it "keeps hand-written pages and says when nothing changed", :aggregate_failures do
     publish
+    push_to_wiki("Mine.md" => "# Mine\n")
+    expect(publish).to have_attributes(commit: nil, pushed: false)
+    expect(remote_files).to include("Mine.md", "Home.md")
+  end
+
+  # Push +files+ (name => content, or name => [:symlink, target]) to the wiki.
+  def push_to_wiki(files)
     Dir.mktmpdir do |work|
       SampleRepo.git(@sample_dir, "clone", "--quiet", bare, work)
-      File.write(File.join(work, "Mine.md"), "# Mine\n")
+      files.each do |name, content|
+        path = File.join(work, name)
+        FileUtils.rm_f(path)
+        content.is_a?(Array) ? File.symlink(content.last, path) : File.write(path, content)
+      end
       SampleRepo.commit(work)
       SampleRepo.git(work, "push", "--quiet", "origin", "HEAD")
     end
-    expect(publish).to have_attributes(commit: nil, pushed: false)
-    expect(remote_files).to include("Mine.md", "Home.md")
+  end
+
+  describe "a wiki page that is a symlink" do
+    let(:victim) { File.join(@sample_dir, "victim.txt") }
+
+    before do
+      File.write(victim, "precious\n")
+      publish
+      push_to_wiki("Home.md" => [:symlink, victim])
+    end
+
+    it "is replaced, never written through, and reported", :aggregate_failures do
+      outcome = publish
+      expect(File.read(victim)).to eq("precious\n")
+      expect(SampleRepo.git(bare, "ls-tree", "HEAD", "Home.md")).to start_with("100644 blob")
+      expect(SampleRepo.git(bare, "show", "HEAD:Home.md")).to start_with(Github::Wiki::Pub::Site::Writer::MARKER)
+      expect(outcome.problems).to include("the wiki's Home.md is a symlink; replaced it with the generated page")
+    end
+  end
+
+  it "reports a hand-written page it replaces, other than Home" do
+    publish
+    push_to_wiki("Agents.md" => "# Mine\n", "Home.md" => "# Placeholder\n")
+    expect(publish.problems).to include("the wiki's Agents.md was written by hand; replaced it with the generated page")
+      .and(satisfy { |problems| problems.none?(/Home\.md/) })
+  end
+
+  it "refuses a page name that would resolve outside the clone" do
+    Dir.mktmpdir do |dir|
+      expect { described_class.new(root:).send(:inside!, File.join(dir, "clone").tap { |c| Dir.mkdir(c) }, "../x.md") }
+        .to raise_error(Github::Wiki::Pub::Error, /resolves outside the wiki clone/)
+    end
   end
 
   it "commits and pushes nothing on a dry run" do
