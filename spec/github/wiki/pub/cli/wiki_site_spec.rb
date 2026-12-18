@@ -67,9 +67,16 @@ RSpec.describe "gwp wiki init, generate, check and publish", type: :aruba do
   describe "init" do
     before { File.delete(File.join(repo, "docs/wiki.yml")) }
 
-    it "prints a draft on a dry run" do
+    it "prints a draft on a dry run, and writes nothing", :aggregate_failures do
       run_command_and_stop("gwp wiki init --root repo -n")
       expect(last_command_started).to have_output_on_stdout(/project:\n  name: "widget"/)
+      expect(File).not_to exist(File.join(repo, "docs/wiki.yml"))
+    end
+
+    it "leaves an existing config untouched when it refuses" do
+      File.write(File.join(repo, "docs/wiki.yml"), "# mine\n")
+      run_command_and_stop("gwp wiki init --root repo", fail_on_error: false)
+      expect(File.read(File.join(repo, "docs/wiki.yml"))).to eq("# mine\n")
     end
 
     it "writes the draft once, and replaces it only when asked", :aggregate_failures do

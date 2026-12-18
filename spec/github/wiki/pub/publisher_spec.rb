@@ -48,6 +48,14 @@ RSpec.describe Github::Wiki::Pub::Publisher do
     end
   end
 
+  it "removes the pages it or bin/wiki-gen wrote that are gone, and keeps hand-written ones", :aggregate_failures do
+    publish
+    push_to_wiki("Stale.md" => "#{Github::Wiki::Pub::Site::Writer::MARKER}\nold\n",
+                 "Legacy.md" => "<!-- generated-by: bin/wiki-gen -->\nold\n", "Mine.md" => "# Mine\n")
+    expect(publish).to have_attributes(pushed: true)
+    expect(remote_files).to include("Mine.md", "Home.md").and exclude("Stale.md", "Legacy.md")
+  end
+
   describe "a wiki page that is a symlink" do
     let(:victim) { File.join(@sample_dir, "victim.txt") }
 

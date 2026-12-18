@@ -45,6 +45,14 @@ RSpec.describe Github::Wiki::Pub::Site::Writer do
     expect { generate }.to raise_error(Github::Wiki::Pub::Error, "mdformat failed (2): Error: bad page")
   end
 
+  it "refuses two pages that would share a file name" do
+    File.write(File.join(root, "docs/wiki.yml"), <<~YAML)
+      project: { name: w, repo: "https://github.com/a/w" }
+      pages: [{ title: "A b" }, { title: "A-b" }]
+    YAML
+    expect { Github::Wiki::Pub::Site.generate(root:, format: false) }.to raise_error(Github::Wiki::Pub::Error, "two pages share a file name: A-b")
+  end
+
   it "says nothing about formatting when it was not asked for" do
     expect(Github::Wiki::Pub::Site.generate(root:, format: false).formatted).to be_nil
   end

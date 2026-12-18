@@ -206,6 +206,11 @@ RSpec.describe Github::Wiki::Pub::Site do
       expect(described_class.check(root:, format: false).stale).to eq(%w[Overview.md])
     end
 
+    it "ignores pages it did not write" do
+      File.write(File.join(root, "wiki", "Mine.md"), "# Mine\n")
+      expect(described_class.check(root:, format: false).stale).to be_empty
+    end
+
     it "names every page that changed, appeared or went away" do
       File.write(File.join(root, "wiki", "Agents.md"), "#{Github::Wiki::Pub::Site::Writer::MARKER}\nedited\n")
       File.write(File.join(root, "wiki", "Gone.md"), "#{Github::Wiki::Pub::Site::Writer::MARKER}\n")
