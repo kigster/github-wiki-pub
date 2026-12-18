@@ -133,17 +133,16 @@ module Github
           "the wiki's #{name} was written by hand; replaced it with the generated page"
         end
 
+        # @return [String, nil] the new commit, or nil when nothing changed
+        # @raise [Error] when any git step fails
         def commit!(clone, cfg)
-          git(clone, "add", "--all")
-          _out, clean = git(clone, "diff", "--cached", "--quiet")
-          return nil if clean
+          git!(clone, "add", "--all")
+          return nil if git!(clone, "status", "--porcelain").strip.empty?
 
           message = "Regenerate the #{cfg.title} wiki from #{cfg.ref}"
-          _out, ok = git(clone, "-c", "user.name=gwp", "-c", "user.email=gwp@users.noreply.github.com",
-                         "commit", "--quiet", "-m", message)
-          raise Error, "git commit failed in #{clone}" unless ok
-
-          git(clone, "rev-parse", "--short", "HEAD").first.strip
+          git!(clone, "-c", "user.name=gwp", "-c", "user.email=gwp@users.noreply.github.com",
+               "commit", "--quiet", "-m", message)
+          git!(clone, "rev-parse", "--short", "HEAD").strip
         end
 
         def push!(clone, remote)
@@ -152,6 +151,16 @@ module Github
         end
 
         def git(dir, *args) = @shell.call(["git", *args], chdir: dir)
+
+        # @return [String] git's output
+        # @raise [Error] naming the step and quoting git when it fails
+        def git!(dir, *args)
+          out, ok = git(dir, *args)
+          step = args.find { |a| !a.start_with?("-") && !a.include?("=") }
+          raise Error, "git #{step} failed in the wiki clone: #{out.strip}" unless ok
+
+          out
+        end
 
         def run(argv, chdir:)
           out, status = Open3.capture2e(*argv, chdir:)

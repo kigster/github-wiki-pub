@@ -112,14 +112,21 @@ RSpec.describe Github::Wiki::Pub::Publisher do
     expect { described_class.new(root:, remote: bare, shell:).call }.to raise_error(/git push to .* failed: rejected/)
   end
 
-  it "reports a commit that fails" do
-    shell = lambda do |argv, chdir:|
-      next ["", false] if argv.include?("commit")
+  # A shell that fails the git step +step+ and runs every other.
+  def failing(step)
+    lambda do |argv, chdir:|
+      next ["fatal: Unable to create '.git/index.lock': File exists.", false] if argv[1..].find { |a| !a.start_with?("-") && !a.include?("=") } == step
 
       out, status = Open3.capture2e(*argv, chdir:)
       [out, status.success?]
     end
-    expect { described_class.new(root:, remote: bare, shell:).call }.to raise_error(/git commit failed/)
+  end
+
+  %w[add status commit rev-parse].each do |step|
+    it "fails, rather than saying it is current, when git #{step} fails" do
+      expect { described_class.new(root:, remote: bare, shell: failing(step)).call }
+        .to raise_error(Github::Wiki::Pub::Error, /git #{step} failed in the wiki clone: fatal: Unable to create/)
+    end
   end
 
   describe "#remotes" do
