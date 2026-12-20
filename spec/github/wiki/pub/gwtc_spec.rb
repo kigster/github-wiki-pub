@@ -61,9 +61,16 @@ RSpec.describe Github::Wiki::Pub::Gwtc do
       expect { gwtc.to_html(wiki, "app.pdf") }.to raise_error(Github::Wiki::Pub::Error, /must end in \.html/)
     end
 
-    it "fails with an install hint when gwtc is not installed" do
-      missing = described_class.new(executable: "gwtc-not-installed-anywhere")
-      expect { missing.to_html(wiki, output) }.to raise_error(Github::Wiki::Pub::Error, /npm install -g github-wikito-converter/)
+    it "fails with a hint naming gwp setup when gwtc is not installed" do
+      ENV["PATH"] = ""
+      expect { described_class.new(executable: "gwtc").to_html(wiki, output) }
+        .to raise_error(Github::Wiki::Pub::Error, /gwtc not found; install it with: gwp setup \(or npm install -g github-wikito-converter\)/)
+    end
+
+    it "blames GWTC, not the install, when a custom executable is missing" do
+      missing = described_class.new(executable: "/nowhere/my-gwtc")
+      expect { missing.to_html(wiki, output) }
+        .to raise_error(Github::Wiki::Pub::Error, %r{GWTC is set to "/nowhere/my-gwtc", which is not a runnable executable})
     end
 
     it "fails when gwtc exits non-zero" do
@@ -86,6 +93,17 @@ RSpec.describe Github::Wiki::Pub::Gwtc do
     it "honours $GWTC" do
       ENV["GWTC"] = fake
       expect(described_class.new.executable).to eq(fake)
+    end
+
+    it "treats an empty $GWTC as unset", :aggregate_failures do
+      ENV["GWTC"] = ""
+      expect(described_class.new.executable).to eq("gwtc")
+      expect(described_class.new).not_to be_custom
+    end
+
+    it "calls any executable but the default gwtc custom", :aggregate_failures do
+      expect(described_class.new(executable: "gwtc")).not_to be_custom
+      expect(described_class.new(executable: fake)).to be_custom
     end
   end
 
