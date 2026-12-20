@@ -11,7 +11,7 @@ module Github
 
         Dry::CLI::Help.configure do
           title "github-wiki-pub"
-          description "Builds and polishes the HTML published from a GitHub wiki."
+          description "Generates a GitHub wiki from a repository, publishes it, and polishes its HTML export."
 
           columns = IO.console&.winsize&.last || 80
           width [columns - 6, 120].min
@@ -30,6 +30,10 @@ module Github
         register "setup", Setup, aliases: ["-s"]
         register "wiki" do |wiki|
           wiki.register "to-html", Wiki::ToHtml, aliases: ["-t"]
+          wiki.register "init", Wiki::Init
+          wiki.register "generate", Wiki::Generate, aliases: ["-g"]
+          wiki.register "check", Wiki::Check
+          wiki.register "publish", Wiki::Publish
         end
         register "version", Version, aliases: ["-V", "--version"]
         register "completion", Dry::CLI::Autocomplete::Command[self, program_name: "gwp"], aliases: ["-C"]

@@ -5,6 +5,7 @@ require "dry/cli/help"
 require "dry/cli/ui"
 require "dry/cli/autocomplete/command"
 require "shellwords"
+require "yaml"
 require "zeitwerk"
 
 module Github
@@ -13,6 +14,14 @@ module Github
       PROGRAM = "gwp"
 
       class Error < StandardError; end
+
+      # Register a page renderer from a project's renderers file (the file a
+      # wiki config names under `renderers:`).
+      #
+      # @example
+      #   Github::Wiki::Pub.renderer(:states) { |cfg, site| "| ... |" }
+      # @param name [#to_s]
+      def self.renderer(name, &) = Site::Plugins.register(name, &)
     end
   end
 end
