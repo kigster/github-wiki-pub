@@ -24,6 +24,12 @@ RSpec.describe "github-wiki-pub", type: :aruba do
       write_file("b.html", WikiHtml::DOCUMENT)
     end
 
+    it "never installs gwtc, which it does not run" do
+      allow(Github::Wiki::Pub::CLI::Setup).to receive(:new).and_return(instance_double(Github::Wiki::Pub::CLI::Setup, call: true))
+      run_command_and_stop("github-wiki-pub clean-html a.html")
+      expect(Github::Wiki::Pub::CLI::Setup).not_to have_received(:new)
+    end
+
     it "cleans every file in place and reports the counts", :aggregate_failures do
       run_command_and_stop("github-wiki-pub clean-html a.html b.html")
       expect(last_command_started).to have_output(

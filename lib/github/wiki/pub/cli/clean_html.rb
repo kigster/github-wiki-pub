@@ -8,7 +8,7 @@ module Github
       module CLI
         # Cleans wiki HTML exports in place: admonitions, mermaid diagrams,
         # duplicated <h1> headers, and the page's font and layout.
-        class CleanHtml < BaseCommand
+        class CleanHtml < Command
           desc "Clean up wiki HTML exports: admonitions, mermaid diagrams, duplicate headers, font and layout"
 
           argument :files, type: :array, required: true, desc: "HTML files to clean"
@@ -31,11 +31,10 @@ module Github
               ui.error "--output takes exactly one input file, got #{files.size}"
               exit 1
             elsif files.nil? || files.empty?
-              ui.error "FILE argument is required, eg: " + Pastel.new.bold.yellow("#{::File.basename($PROGRAM_NAME)} clean-html document.html [ -o output.html ]")
+              usage = Pastel.new.bold.yellow("#{::File.basename($PROGRAM_NAME)} clean-html document.html [ -o output.html ]")
+              ui.error "FILE argument is required, eg: #{usage}"
               exit 2
             end
-
-            Setup.new.call # runs the setup command.
 
             cleaner = html_cleaner(options)
             files.each { |path| clean_file(cleaner, path, output || path, dry_run:, backup:) }
