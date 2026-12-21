@@ -107,6 +107,10 @@ RSpec.describe Github::Wiki::Pub::HtmlCleaner do
         .and include(%q{button.removeAttribute("data-toggle")})
     end
 
+    it "points the hamburger's aria-controls at the sidebar it opens" do
+      expect(html).to include('button.setAttribute("aria-controls", sidebar.id);')
+    end
+
     it "closes the dropdown at the width where the desktop layout starts", :aggregate_failures do
       mobile_max = html[/@media screen and \(max-width: (\d+)px\)/, 1].to_i
       desktop_min = html[/@media \(min-width: (\d+)px\)/, 1].to_i

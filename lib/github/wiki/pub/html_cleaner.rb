@@ -212,6 +212,8 @@ module Github
               button.dataset.gwpNav = "1";
               button.removeAttribute("data-toggle"); /* keep Bootstrap's collapse off it */
               button.removeAttribute("data-target");
+              if (!sidebar.id) sidebar.id = "gwp-nav";
+              button.setAttribute("aria-controls", sidebar.id); /* not #navbar, which stays hidden */
               function setOpen(open) {
                 document.body.classList.toggle("gwp-nav-open", open);
                 button.classList.toggle("collapsed", !open);
