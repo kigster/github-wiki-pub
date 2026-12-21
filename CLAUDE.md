@@ -44,7 +44,7 @@ There is no justfile. The coverage run rewrites `docs/badges/coverage_badge.svg`
 
 ## Legacy scripts in `bin/`
 
-`bin/wiki-gen`, `bin/wiki_gen/pages.rb` and `bin/wiki-publish` were copied from the `equilibris-atlas` repo, where they live under the same names. Their `ROOT`/`REPO` constants are computed from the checkout they run in. The gem is meant to replace them gradually. Treat them as reference for future commands, not as part of the gem: they are not loaded, linted for the gem, or covered by specs.
+`bin/wiki-gen`, `bin/wiki_gen/pages.rb` and `bin/wiki-publish` were copied from the `equilibris-atlas` repo, where they live under the same names. Their `ROOT`/`REPO` constants are computed from the checkout they run in. `gwp wiki generate` and `gwp wiki publish` replace them; `Writer` still recognises the `bin/wiki-gen` marker so its old pages are cleaned up. Treat the scripts as historical reference, not as part of the gem: they are not loaded, linted for the gem, or covered by specs.
 
 ## Gotchas
 
