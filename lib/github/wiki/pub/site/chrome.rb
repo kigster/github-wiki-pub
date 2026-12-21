@@ -19,7 +19,8 @@ module Github
           # @param config [Config]
           # @return [String]
           def self.footer_template(config)
-            config.footer.gsub("{title}", config.title).gsub("{repo}", config.repo_url)
+            # Block form: a title or URL holding \& or \0 must not read as a backreference.
+            config.footer.gsub("{title}") { config.title }.gsub("{repo}") { config.repo_url }
           end
 
           # @param pages [Array<Page>] appended to in place
@@ -61,7 +62,7 @@ module Github
 
           def footer
             date = @site.repo.last_commit_date(@site.used.to_a + [@config.path, @config.renderers].compact)
-            "#{self.class.footer_template(@config).gsub('{date}', date)}\n"
+            "#{self.class.footer_template(@config).gsub('{date}') { date }}\n"
           end
 
           def descendants(pages, title)
