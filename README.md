@@ -17,11 +17,13 @@ The wiki is never written by hand. One file, `docs/wiki.yml`, names every page, 
 >
 > **Breaking changes between 0.1.0 → 0.2.0**
 >
-> - `clean-html` no longer installs the gwtc converter when it is missing (0.1.0 ran `npm install -g github-wikito-converter` from inside `clean-html`). Run `gwp setup` once instead.
-> - `gwp setup` refuses to install when `GWTC` names a custom executable (anything but `gwtc`) that is not runnable, since the npm package only provides `gwtc`. An empty `GWTC` now counts as unset.
-> - `wiki to-html` with a broken custom `GWTC` fails with an error naming `GWTC`, not the install hint.
+> - `clean-html` no longer installs the gwtc converter. In 0.1.0 it ran `npm install -g github-wikito-converter` whenever gwtc was missing, although cleaning never uses gwtc. `wiki to-html` does need it: install it once with `gwp setup`.
+> - An empty `GWTC` counts as unset in every command, so `gwtc` runs; 0.1.0 tried to run an empty executable name.
+> - `wiki to-html` with a custom `GWTC` that is not runnable fails with an error naming `GWTC`, not the install hint.
+> - `gwp setup` refuses to install when `GWTC` names a custom executable (anything but `gwtc`) that is not runnable, since the npm package only provides `gwtc`.
+> - `gwp setup` exits 1 when `npm install -g` succeeds but `gwtc` is still not on `PATH`; 0.1.0 reported success.
+> - Ctrl-C prints `interrupted` and exits 130 through the injected kernel, without a backtrace. `Launcher#execute!` no longer lets `Interrupt` escape, so code embedding `Launcher` sees status 130 instead of the exception.
 > - `Github::Wiki::Pub::CLI::BaseCommand` is removed; commands inherit `CLI::Command`.
-> - Ctrl-C exits with status 130 and prints `interrupted`, instead of a backtrace.
 >
 > </details>
 

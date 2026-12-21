@@ -3,10 +3,12 @@
 ## [0.2.0] - 2026-12-20
 
 - `gwp wiki init`, `generate`, `check` and `publish`: generate a GitHub wiki from `docs/wiki.yml`, keep it current in CI, and push it to `<repo>.wiki.git`.
-- `gwp setup` installs the gwtc converter, honours `GWTC`, and explains every failure; `clean-html` no longer installs it.
-- Ctrl-C exits 130 without a backtrace.
+- `Github::Wiki::Pub.renderer(name) { |config, site| ... }` registers a custom page renderer from the file `renderers:` names in `docs/wiki.yml`.
+- `gwp setup` installs the gwtc converter, honours `GWTC`, and names the cause when npm is missing, the install fails, or gwtc is still not on `PATH` afterwards. `clean-html` no longer installs it, and the "gwtc not found" hint now points at `gwp setup`.
+- `-v/--verbose` works on every command, `clean-html` and `setup` included.
+- Ctrl-C prints `interrupted` and exits 130 without a backtrace.
 - CI runs specs and RuboCop on Ruby 4.0; RuboCop's relaxed style comes from the `relaxed-rubocop` gem.
-- Breaking changes: see the README's "Latest Release: Backwards Compatibility".
+- Breaking changes are listed in the README under "Breaking changes between 0.1.0 → 0.2.0".
 
 ## [0.1.0] - 2026-10-29
 
