@@ -25,14 +25,11 @@ Gem::Specification.new do |spec|
   # See: https://guides.rubygems.org/mfa-requirement-opt-in/
   # spec.metadata["rubygems_mfa_required"] = "true"
 
-  # Specify which files should be added to the gem when it is released.
-  # The `git ls-files -z` loads the files in the RubyGem that have been added into git.
-  gemspec = File.basename(__FILE__)
+  # Ship only what the gem runs or documents, from the files git tracks: an
+  # allowlist, so a new dotfile or doc never reaches the published gem.
+  shipped = %r{\A(?:lib/|exe/|sig/|README\.md\z|CHANGELOG\.md\z|LICENSE)}
   spec.files = IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) do |ls|
-    ls.readlines("\x0", chomp: true).reject do |f|
-      (f == gemspec) ||
-        f.start_with?(*%w[bin/ Gemfile .gitignore .rspec spec/ .github/ .rubocop.yml])
-    end
+    ls.readlines("\x0", chomp: true).grep(shipped)
   end
   spec.bindir = "exe"
   spec.executables = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
