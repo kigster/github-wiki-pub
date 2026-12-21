@@ -15,7 +15,7 @@ module Github
             command.option :admonitions, type: :boolean, default: true, desc: "Convert > [!NOTE] admonitions"
             command.option :mermaid, type: :boolean, default: true, desc: "Convert mermaid code blocks"
             command.option :dedupe_headers, type: :boolean, default: true, desc: "Remove duplicated <h1> headers"
-            command.option :styles, type: :boolean, default: true, desc: "Inject font, layout and admonition styles"
+            command.option :styles, type: :boolean, default: true, desc: "Inject font, layout, admonition and mobile navigation styles"
           end
 
           private
