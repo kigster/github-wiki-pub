@@ -94,7 +94,7 @@ RSpec.describe Github::Wiki::Pub::Publisher do
   end
 
   it "blames --remote, not the GitHub wiki, when an explicit remote is missing, and quotes git", :aggregate_failures do
-    expect { described_class.new(root:, remote: File.join(@sample_dir, "absent.git")).call }
+    expect { described_class.new(root:, remote: File.join(@sample_dir, "absent.git"), format: false).call }
       .to raise_error(Github::Wiki::Pub::Error, /no repository at .*absent\.git; check --remote.*git said:\n  .*absent\.git: fatal: repository/m) { |e|
         expect(e.message).not_to include("Create the first page")
       }
@@ -102,12 +102,21 @@ RSpec.describe Github::Wiki::Pub::Publisher do
 
   it "takes GitHub's 'Repository not found' for a missing wiki" do
     shell = ->(argv, chdir:) { argv.include?("clone") ? ["ERROR: Repository not found.\nfatal: Could not read from remote repository.", false] : ["", true] }
-    expect { described_class.new(root:, shell:).call }.to raise_error(/does not exist yet/)
+    expect { described_class.new(root:, shell:, format: false).call }.to raise_error(/does not exist yet/)
+  end
+
+  it "keeps the first-page advice when --remote names another GitHub wiki", :aggregate_failures do
+    shell = ->(argv, chdir:) { argv.include?("clone") ? ["ERROR: Repository not found.", false] : ["", true] }
+    expect { described_class.new(root:, shell:, remote: "git@github.com:acme/other.wiki.git", format: false).call }
+      .to raise_error(Github::Wiki::Pub::Error) { |e|
+        expect(e.message).to include("git@github.com:acme/other.wiki.git does not exist yet", "https://github.com/acme/other/wiki")
+        expect(e.message).not_to include("check --remote")
+      }
   end
 
   it "shows git's output, not the first-page advice, for any other clone failure", :aggregate_failures do
     shell = ->(argv, chdir:) { argv.include?("clone") ? ["fatal: unable to access: Could not resolve host: github.com", false] : ["", true] }
-    expect { described_class.new(root:, shell:).call }.to raise_error(Github::Wiki::Pub::Error) { |e|
+    expect { described_class.new(root:, shell:, format: false).call }.to raise_error(Github::Wiki::Pub::Error) { |e|
       expect(e.message).to start_with("could not clone the wiki repository; git said:")
       expect(e.message).to include("git@github.com:acme/widget.wiki.git: fatal: unable to access: Could not resolve host")
       expect(e.message).not_to include("does not exist yet")
@@ -156,7 +165,7 @@ RSpec.describe Github::Wiki::Pub::Publisher do
     it "borrows gh's login over HTTPS" do
       seen = []
       shell = ->(argv, chdir:) { seen << argv && ["", false] }
-      expect { described_class.new(root:, shell:).call }.to raise_error(Github::Wiki::Pub::Error)
+      expect { described_class.new(root:, shell:, format: false).call }.to raise_error(Github::Wiki::Pub::Error)
       expect(seen.last).to include("credential.helper=!gh auth git-credential", "https://github.com/acme/widget.wiki.git")
     end
 

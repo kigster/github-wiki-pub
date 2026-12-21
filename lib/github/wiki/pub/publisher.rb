@@ -91,12 +91,15 @@ module Github
           raise Error, "could not clone the wiki repository; #{said}"
         end
 
-        # The create-the-first-page steps are about project.repo's GitHub wiki,
-        # so an explicit --remote gets its own advice instead.
+        # The create-the-first-page steps are about a GitHub wiki: project.repo's,
+        # or the one an explicit --remote names. Any other --remote gets its own advice.
         def missing_message(cfg)
-          return "There is no repository at #{@remote}; check --remote, or create it." if @remote
+          return format(MISSING, remote: remotes(cfg).first, url: cfg.repo_url) unless @remote
 
-          format(MISSING, remote: remotes(cfg).first, url: cfg.repo_url)
+          slug = @remote[%r{github\.com[/:](.+?)\.wiki\.git\z}, 1]
+          return format(MISSING, remote: @remote, url: "https://github.com/#{slug}") if slug
+
+          "There is no repository at #{@remote}; check --remote, or create it."
         end
 
         def missing?(failures) = failures.any? { |f| f.match?(NOT_FOUND) }
