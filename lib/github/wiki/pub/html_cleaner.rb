@@ -50,10 +50,40 @@ module Github
         DUPLICATE_H1 = %r{(<p class="page" id="[^"]*"></p>)<h1>([^<]*)</h1>(\s*<!-- generated-by: bin/wiki-gen -->\s*<h1 id="[^"]*">)\2(</h1>)}
 
         HEAD_MARKER = "<!-- github-wiki-pub:head -->"
+        HEAD_END_MARKER = "<!-- /github-wiki-pub:head -->"
         SCRIPT_MARKER = "<!-- github-wiki-pub:mermaid -->"
 
-        # Blocks injected by this tool, or by the wiki-html-polish.rb script it replaces.
-        OLD_HEAD = %r{<!-- (?:github-wiki-pub|wiki-html-polish):head -->.*?</style>\n}m
+        # Numbers from Bootstrap 3, which the gwtc template uses. The desktop
+        # layout starts at @screen-md-min, 992px; below it (991px and less) the
+        # sidebar becomes a dropdown, and the script closes it once the window
+        # widens to 992px again. The dropdown hangs under the fixed navbar, whose
+        # min-height of 50px plus a 1px border make 51px, at z-index 1029: one
+        # below .navbar-fixed-top's 1030.
+        DESKTOP_MIN_WIDTH = 992
+        NAVBAR_HEIGHT = 51
+
+        # The tail of a line: optional blanks and an optional LF or CRLF.
+        EOL = /[ \t]*\r?\n?/
+
+        # The head block this tool injects: a start marker, then the nearest end
+        # marker with no other start marker between them.
+        HEAD_BLOCK = /
+          #{Regexp.escape(HEAD_MARKER)}
+          (?:(?!#{Regexp.escape(HEAD_MARKER)}).)*?
+          #{Regexp.escape(HEAD_END_MARKER)}#{EOL}
+        /mx
+
+        # Older head blocks that ended at </style>: from 0.1.0, which had no end
+        # marker and no script, or from wiki-html-polish.rb.
+        OLD_HEAD = %r{<!-- (?:github-wiki-pub|wiki-html-polish):head -->.*?</style>#{EOL}}m
+
+        # What 0.1.0 leaves of a current block when it re-cleans a file: it cuts
+        # the block at </style>, so the nav script and the end marker survive.
+        ORPHANED_NAV = %r{
+          <script[^>]*>\s*/\*\ The\ hamburger\ opens\ .*?</script>#{EOL}
+          | #{Regexp.escape(HEAD_END_MARKER)}#{EOL}
+        }mx
+
         OLD_SCRIPT = %r{(?:#{Regexp.escape(SCRIPT_MARKER)}\n)?<script type="module">\s*import mermaid .*?</script>\n?}m
 
         attr_reader :options
@@ -115,7 +145,8 @@ module Github
         end
 
         def inject_styles(html)
-          html.sub(OLD_HEAD, "").sub("</head>", "#{head_assets}</head>")
+          html = html.gsub(HEAD_BLOCK, "").gsub(OLD_HEAD, "").gsub(ORPHANED_NAV, "")
+          html.sub("</head>", "#{head_assets}</head>")
         end
 
         def inject_mermaid_script(html)
@@ -137,7 +168,7 @@ module Github
             .container { width: #{options[:page_width]}% !important; max-width: none !important; }
             /* The fixed .nav-inner sizes against the viewport, not its column:
                nav% of the page% viewport, minus the 15px gutter it starts after. */
-            @media (min-width: 992px) {
+            @media (min-width: #{DESKTOP_MIN_WIDTH}px) {
               #documentation-container > .row > .col-md-3 { width: #{options[:nav_width]}%; }
               #documentation-container > .row > .col-md-9 { width: #{100 - options[:nav_width]}%; padding-left: #{options[:content_padding]}px; }
               .html-doc .nav-container > .nav-inner { width: calc(#{nav_viewport_width}vw - 15px) !important; min-width: 0 !important; }
@@ -152,7 +183,55 @@ module Github
             .admonition-warning { border-color: #9a6700; background: #fff8c5; } .admonition-warning .admonition-title { color: #9a6700; }
             .admonition-caution { border-color: #cf222e; background: #ffebe9; } .admonition-caution .admonition-title { color: #cf222e; }
             pre.mermaid { background: transparent; border: 0; text-align: center; }
+            /* Phones and tablets: content takes the full width, and the sidebar
+               becomes a scrollable dropdown under the hamburger button. */
+            @media screen and (max-width: #{DESKTOP_MIN_WIDTH - 1}px) {
+              body { padding-left: 0; padding-right: 0; }
+              .container { width: 100% !important; }
+              .navbar-header { float: none; }
+              .navbar-toggle { display: block !important; }
+              #navbar { display: none !important; }
+              #documentation-container > .row > .col-md-9 { width: 100%; padding-left: 15px; padding-right: 15px; }
+              #documentation-container > .row > .col-md-3 {
+                display: none; position: fixed; top: #{NAVBAR_HEIGHT}px; left: 0; right: 0; z-index: 1029;
+                max-height: calc(100vh - #{NAVBAR_HEIGHT}px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+                padding: 10px 15px 20px; background: #fff; border-bottom: 1px solid #ddd; box-shadow: 0 10px 24px rgba(0, 0, 0, .15);
+              }
+              body.gwp-nav-open #documentation-container > .row > .col-md-3 { display: block; }
+              body.gwp-nav-open { overflow: hidden; }
+              .html-doc .nav-container > .nav-inner { position: static !important; width: auto !important; min-width: 0 !important; overflow: visible !important; }
+            }
             </style>
+            <script>
+            /* The hamburger opens the sidebar as a dropdown; picking a page closes it. */
+            document.addEventListener("DOMContentLoaded", function () {
+              var button = document.querySelector(".navbar-toggle");
+              var sidebar = document.querySelector("#documentation-container > .row > .col-md-3");
+              if (!button || !sidebar) return;
+              if (button.dataset.gwpNav) return; /* another copy of this script got here first */
+              button.dataset.gwpNav = "1";
+              button.removeAttribute("data-toggle"); /* keep Bootstrap's collapse off it */
+              button.removeAttribute("data-target");
+              if (!sidebar.id) sidebar.id = "gwp-nav";
+              button.setAttribute("aria-controls", sidebar.id); /* not #navbar, which stays hidden */
+              function setOpen(open) {
+                document.body.classList.toggle("gwp-nav-open", open);
+                button.classList.toggle("collapsed", !open);
+                button.setAttribute("aria-expanded", String(open));
+              }
+              button.addEventListener("click", function (event) {
+                event.preventDefault();
+                setOpen(!document.body.classList.contains("gwp-nav-open"));
+              });
+              sidebar.addEventListener("click", function (event) {
+                if (event.target.closest("a")) setOpen(false);
+              });
+              window.addEventListener("resize", function () {
+                if (window.innerWidth >= #{DESKTOP_MIN_WIDTH}) setOpen(false);
+              });
+            });
+            </script>
+            #{HEAD_END_MARKER}
           HTML
         end
 

@@ -167,7 +167,7 @@ It does four things, each of which can be turned off:
 | `> [!NOTE]`, `TIP`, `IMPORTANT`, `WARNING`, `CAUTION` become colored callouts with Font Awesome icons | `--no-admonitions`    |
 | Mermaid code blocks become `<pre class="mermaid">`, and the mermaid script is loaded once | `--no-mermaid`        |
 | The duplicated `<h1>` without an `id` is removed from each page                           | `--no-dedupe-headers` |
-| The base font, page width, navigation width and content padding are set                  | `--no-styles`         |
+| The base font, page width, navigation width and content padding are set. Below 992px wide, content takes the full width and the sidebar becomes a dropdown under the hamburger button, driven by a small inline script | `--no-styles`         |
 
 | Option                      | Default  | Meaning                                                |
 | :-------------------------- | :------- | :----------------------------------------------------- |
