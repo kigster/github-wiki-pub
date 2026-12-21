@@ -59,13 +59,16 @@ module Github
           #
           # @param name [String] the page's file name
           # @param text [String]
-          # @param footer [String, nil] Chrome.footer_template, with {date} unfilled
+          # mdformat may put a blank line after the marker, so any run of
+          # newlines between the marker and the footer, and at the end, matches.
+          #
+          # @param footer [String] Chrome.footer_template, with {date} unfilled
           # @return [String]
-          def self.comparable(name, text, footer: nil)
-            return text.gsub(STAMP, "<sub>(stamp)</sub>") unless name == "_Footer.md" && footer
+          def self.comparable(name, text, footer:)
+            return text.gsub(STAMP, "<sub>(stamp)</sub>") unless name == "_Footer.md"
 
             pattern = Regexp.escape(footer).gsub(Regexp.escape("{date}"), '\d{4}-\d{2}-\d{2}')
-            text.match?(/\A#{Regexp.escape(MARKER)}\n#{pattern}\n\z/) ? "#{MARKER}\n#{footer}\n" : text
+            text.match?(/\A#{Regexp.escape(MARKER)}\n+#{pattern}\n*\z/) ? "#{MARKER}\n#{footer}\n" : text
           end
 
           # @return [Boolean] whether +path+ was written by this gem (or its predecessor)
