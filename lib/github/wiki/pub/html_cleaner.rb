@@ -53,6 +53,15 @@ module Github
         HEAD_END_MARKER = "<!-- /github-wiki-pub:head -->"
         SCRIPT_MARKER = "<!-- github-wiki-pub:mermaid -->"
 
+        # Numbers from Bootstrap 3, which the gwtc template uses. The desktop
+        # layout starts at @screen-md-min, 992px; below it (991px and less) the
+        # sidebar becomes a dropdown, and the script closes it once the window
+        # widens to 992px again. The dropdown hangs under the fixed navbar, whose
+        # min-height of 50px plus a 1px border make 51px, at z-index 1029: one
+        # below .navbar-fixed-top's 1030.
+        DESKTOP_MIN_WIDTH = 992
+        NAVBAR_HEIGHT = 51
+
         # The tail of a line: optional blanks and an optional LF or CRLF.
         EOL = /[ \t]*\r?\n?/
 
@@ -159,7 +168,7 @@ module Github
             .container { width: #{options[:page_width]}% !important; max-width: none !important; }
             /* The fixed .nav-inner sizes against the viewport, not its column:
                nav% of the page% viewport, minus the 15px gutter it starts after. */
-            @media (min-width: 992px) {
+            @media (min-width: #{DESKTOP_MIN_WIDTH}px) {
               #documentation-container > .row > .col-md-3 { width: #{options[:nav_width]}%; }
               #documentation-container > .row > .col-md-9 { width: #{100 - options[:nav_width]}%; padding-left: #{options[:content_padding]}px; }
               .html-doc .nav-container > .nav-inner { width: calc(#{nav_viewport_width}vw - 15px) !important; min-width: 0 !important; }
@@ -176,7 +185,7 @@ module Github
             pre.mermaid { background: transparent; border: 0; text-align: center; }
             /* Phones and tablets: content takes the full width, and the sidebar
                becomes a scrollable dropdown under the hamburger button. */
-            @media screen and (max-width: 991px) {
+            @media screen and (max-width: #{DESKTOP_MIN_WIDTH - 1}px) {
               body { padding-left: 0; padding-right: 0; }
               .container { width: 100% !important; }
               .navbar-header { float: none; }
@@ -184,8 +193,8 @@ module Github
               #navbar { display: none !important; }
               #documentation-container > .row > .col-md-9 { width: 100%; padding-left: 15px; padding-right: 15px; }
               #documentation-container > .row > .col-md-3 {
-                display: none; position: fixed; top: 51px; left: 0; right: 0; z-index: 1029;
-                max-height: calc(100vh - 51px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+                display: none; position: fixed; top: #{NAVBAR_HEIGHT}px; left: 0; right: 0; z-index: 1029;
+                max-height: calc(100vh - #{NAVBAR_HEIGHT}px); overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
                 padding: 10px 15px 20px; background: #fff; border-bottom: 1px solid #ddd; box-shadow: 0 10px 24px rgba(0, 0, 0, .15);
               }
               body.gwp-nav-open #documentation-container > .row > .col-md-3 { display: block; }
@@ -216,7 +225,7 @@ module Github
                 if (event.target.closest("a")) setOpen(false);
               });
               window.addEventListener("resize", function () {
-                if (window.innerWidth >= 992) setOpen(false);
+                if (window.innerWidth >= #{DESKTOP_MIN_WIDTH}) setOpen(false);
               });
             });
             </script>
