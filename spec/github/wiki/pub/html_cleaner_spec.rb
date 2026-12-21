@@ -146,6 +146,74 @@ RSpec.describe Github::Wiki::Pub::HtmlCleaner do
     end
   end
 
+  # Two copies of the nav script attach two click handlers, so each tap on the
+  # hamburger opens the sidebar and closes it again. Whatever the input, a clean
+  # must leave exactly one head block and one script in <head>.
+  describe "head block replacement" do
+    # How 0.1.0 replaced its head block: it stopped at the first </style>.
+    let(:clean_like_0_1_0) do
+      lambda do |doc|
+        doc.sub(%r{<!-- (?:github-wiki-pub|wiki-html-polish):head -->.*?</style>\n}m, "")
+          .sub("</head>", "<!-- github-wiki-pub:head -->\n<style>\nold\n</style>\n</head>")
+      end
+    end
+    let(:one_block) { { starts: 1, ends: 1, scripts: 1 } }
+
+    def head_counts(doc)
+      head = doc[%r{<head>.*</head>}m]
+      {
+        starts: head.scan(described_class::HEAD_MARKER).size,
+        ends: head.scan(described_class::HEAD_END_MARKER).size,
+        scripts: head.scan(/<script\b/).size
+      }
+    end
+
+    it "guards the script so a second copy attaches no handlers" do
+      expect(html).to include('if (button.dataset.gwpNav) return;')
+        .and include('button.dataset.gwpNav = "1";')
+    end
+
+    it "leaves one block in a cleaned file converted to CRLF and cleaned again" do
+      expect(head_counts(cleaner.clean(html.gsub("\n", "\r\n")).html)).to eq(one_block)
+    end
+
+    it "leaves one block when the end marker has no newline after it" do
+      squashed = html.sub("#{described_class::HEAD_END_MARKER}\n", described_class::HEAD_END_MARKER)
+      expect(head_counts(cleaner.clean(squashed).html)).to eq(one_block)
+    end
+
+    it "removes the script and end marker that a 0.1.0 re-clean orphans", :aggregate_failures do
+      round_trip = cleaner.clean(clean_like_0_1_0.call(html)).html
+      expect(head_counts(round_trip)).to eq(one_block)
+      expect(round_trip).to eq(html)
+    end
+
+    it "leaves one block after two 0.1.0 round trips" do
+      twice = clean_like_0_1_0.call(cleaner.clean(clean_like_0_1_0.call(html)).html)
+      expect(cleaner.clean(twice).html).to eq(html)
+    end
+
+    it "replaces a 0.1.0 block in a file with CRLF line endings" do
+      crlf = clean_like_0_1_0.call(WikiHtml::DOCUMENT).gsub("\n", "\r\n")
+      expect(cleaner.clean(crlf).html).not_to include("old\r\n</style>")
+    end
+
+    it "keeps what lies between an older block and a current one" do
+      older_first = html.sub("<head>\n", "<head>\n<!-- github-wiki-pub:head -->\n<style>\nold\n</style>\n")
+      expect(cleaner.clean(older_first).html).to eq(html)
+    end
+
+    it "replaces every block when a file holds two" do
+      doubled = html.sub("</head>", "#{html[described_class::HEAD_BLOCK]}</head>")
+      expect(head_counts(cleaner.clean(doubled).html)).to eq(one_block)
+    end
+
+    it "leaves one block and one script after cleaning five times" do
+      cleaned = 5.times.reduce(WikiHtml::DOCUMENT) { |doc, _| cleaner.clean(doc).html }
+      expect(head_counts(cleaned)).to eq(one_block)
+    end
+  end
+
   context "with every step turned off" do
     let(:options) { { admonitions: false, mermaid: false, dedupe_headers: false, styles: false } }
 

@@ -53,10 +53,28 @@ module Github
         HEAD_END_MARKER = "<!-- /github-wiki-pub:head -->"
         SCRIPT_MARKER = "<!-- github-wiki-pub:mermaid -->"
 
-        # The head block this tool injects, and older forms of it that ended at
-        # </style>: from before the end marker, or from wiki-html-polish.rb.
-        HEAD_BLOCK = /#{Regexp.escape(HEAD_MARKER)}.*?#{Regexp.escape(HEAD_END_MARKER)}\n/m
-        OLD_HEAD = %r{<!-- (?:github-wiki-pub|wiki-html-polish):head -->.*?</style>\n}m
+        # The tail of a line: optional blanks and an optional LF or CRLF.
+        EOL = /[ \t]*\r?\n?/
+
+        # The head block this tool injects: a start marker, then the nearest end
+        # marker with no other start marker between them.
+        HEAD_BLOCK = /
+          #{Regexp.escape(HEAD_MARKER)}
+          (?:(?!#{Regexp.escape(HEAD_MARKER)}).)*?
+          #{Regexp.escape(HEAD_END_MARKER)}#{EOL}
+        /mx
+
+        # Older head blocks that ended at </style>: from 0.1.0, which had no end
+        # marker and no script, or from wiki-html-polish.rb.
+        OLD_HEAD = %r{<!-- (?:github-wiki-pub|wiki-html-polish):head -->.*?</style>#{EOL}}m
+
+        # What 0.1.0 leaves of a current block when it re-cleans a file: it cuts
+        # the block at </style>, so the nav script and the end marker survive.
+        ORPHANED_NAV = %r{
+          <script[^>]*>\s*/\*\ The\ hamburger\ opens\ .*?</script>#{EOL}
+          | #{Regexp.escape(HEAD_END_MARKER)}#{EOL}
+        }mx
+
         OLD_SCRIPT = %r{(?:#{Regexp.escape(SCRIPT_MARKER)}\n)?<script type="module">\s*import mermaid .*?</script>\n?}m
 
         attr_reader :options
@@ -118,7 +136,8 @@ module Github
         end
 
         def inject_styles(html)
-          html.sub(HEAD_BLOCK, "").sub(OLD_HEAD, "").sub("</head>", "#{head_assets}</head>")
+          html = html.gsub(HEAD_BLOCK, "").gsub(OLD_HEAD, "").gsub(ORPHANED_NAV, "")
+          html.sub("</head>", "#{head_assets}</head>")
         end
 
         def inject_mermaid_script(html)
@@ -180,6 +199,8 @@ module Github
               var button = document.querySelector(".navbar-toggle");
               var sidebar = document.querySelector("#documentation-container > .row > .col-md-3");
               if (!button || !sidebar) return;
+              if (button.dataset.gwpNav) return; /* another copy of this script got here first */
+              button.dataset.gwpNav = "1";
               button.removeAttribute("data-toggle"); /* keep Bootstrap's collapse off it */
               button.removeAttribute("data-target");
               function setOpen(open) {
