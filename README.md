@@ -8,6 +8,23 @@ A wiki exported from markdown to HTML loses what GitHub renders for you: `> [!NO
 
 The wiki is never written by hand. One file, `docs/wiki.yml`, names every page, its place in the tree and the sources it is built from; `gwp wiki generate` lifts those sections verbatim and links each page back to them. It replaces the `bin/wiki-gen` and `bin/wiki-publish` scripts of `equilibris-atlas`, whose copies in this repository's `bin/` are kept for reference and are not part of the gem.
 
+## Latest Release: Backwards Compatibility
+
+> [!WARNING]
+>
+> <details>
+> <summary><h4>Breaking changes between 0.1.0 → 0.2.0</h4></summary>
+>
+> **Breaking changes between 0.1.0 → 0.2.0**
+>
+> - `clean-html` no longer installs the gwtc converter when it is missing (0.1.0 ran `npm install -g github-wikito-converter` from inside `clean-html`). Run `gwp setup` once instead.
+> - `gwp setup` refuses to install when `GWTC` names a custom executable (anything but `gwtc`) that is not runnable, since the npm package only provides `gwtc`. An empty `GWTC` now counts as unset.
+> - `wiki to-html` with a broken custom `GWTC` fails with an error naming `GWTC`, not the install hint.
+> - `Github::Wiki::Pub::CLI::BaseCommand` is removed; commands inherit `CLI::Command`.
+> - Ctrl-C exits with status 130 and prints `interrupted`, instead of a backtrace.
+>
+> </details>
+
 ## Installation
 
 Requires Ruby 4.0 or later.
