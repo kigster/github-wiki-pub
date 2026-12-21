@@ -10,6 +10,7 @@ group :development, :test do
 
   gem "rspec", "~> 3.0"
 
+  gem "relaxed-rubocop", "~> 2.5", require: false
   gem "rubocop", "~> 1.21"
 
   gem "aruba", "~> 3.0", group: :test
