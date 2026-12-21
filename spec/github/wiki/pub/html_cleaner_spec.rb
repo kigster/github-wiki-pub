@@ -100,7 +100,7 @@ RSpec.describe Github::Wiki::Pub::HtmlCleaner do
     end
 
     it "gives phones full-width content and a hamburger dropdown for the sidebar" do
-      expect(html).to include("@media (max-width: 991px)")
+      expect(html).to include("@media screen and (max-width: 991px)")
         .and include(".navbar-toggle { display: block !important; }")
         .and include("body.gwp-nav-open #documentation-container > .row > .col-md-3 { display: block; }")
         .and include("max-height: calc(100vh - 51px); overflow-y: auto;")

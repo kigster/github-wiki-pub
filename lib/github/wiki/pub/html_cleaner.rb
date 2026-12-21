@@ -176,7 +176,7 @@ module Github
             pre.mermaid { background: transparent; border: 0; text-align: center; }
             /* Phones and tablets: content takes the full width, and the sidebar
                becomes a scrollable dropdown under the hamburger button. */
-            @media (max-width: 991px) {
+            @media screen and (max-width: 991px) {
               body { padding-left: 0; padding-right: 0; }
               .container { width: 100% !important; }
               .navbar-header { float: none; }
